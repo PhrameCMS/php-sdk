@@ -8,6 +8,10 @@ use PhrameCms\Sdk\ClientConfig;
 
 interface PhrameClientInterface
 {
+    public function configs(): ConfigClientInterface;
+
+    public function schemas(): SchemaClientInterface;
+
     public function config(): ClientConfig;
 
     public function transport(): HttpTransportInterface;
