@@ -15,4 +15,6 @@ interface PhrameClientInterface
     public function config(): ClientConfig;
 
     public function transport(): HttpTransportInterface;
+
+    public function content(): ContentClientInterface;
 }

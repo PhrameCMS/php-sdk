@@ -6,9 +6,11 @@ namespace PhrameCms\Sdk\Tests;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PhrameCms\Sdk\Client\ConfigClient;
+use PhrameCms\Sdk\Client\ContentClient;
 use PhrameCms\Sdk\Client\SchemaClient;
 use PhrameCms\Sdk\ClientConfig;
 use PhrameCms\Sdk\Contract\ConfigClientInterface;
+use PhrameCms\Sdk\Contract\ContentClientInterface;
 use PhrameCms\Sdk\Contract\PhrameClientInterface;
 use PhrameCms\Sdk\Contract\SchemaClientInterface;
 use PhrameCms\Sdk\Http\HttpTransport;
@@ -24,6 +26,12 @@ final class PhrameClientTest extends TestCase
         $stub->queueJson(200, ['data' => []]);
         $stub->queueJson(200, ['data' => [['type' => 'config', 'id' => 'site.settings']]]);
         $stub->queueJson(200, ['openapi' => '3.1.0'], ['Content-Type' => 'application/json']);
+        $stub->queueJson(200, [
+            'data' => [
+                ['type' => 'node--article', 'id' => 'art_1', 'attributes' => ['title' => 'Hello']],
+            ],
+            'meta' => ['total' => 1, 'limit' => 50, 'offset' => 0],
+        ]);
 
         $config = new ClientConfig('https://cms.example.test', token: 'tok_abc');
         $factory = new Psr17Factory();
@@ -33,6 +41,7 @@ final class PhrameClientTest extends TestCase
         self::assertSame($config, $client->config());
         self::assertInstanceOf(ConfigClientInterface::class, $client->configs());
         self::assertInstanceOf(SchemaClientInterface::class, $client->schemas());
+        self::assertInstanceOf(ContentClientInterface::class, $client->content());
 
         $response = $client->transport()->request('GET', '/api/v1/schema');
         self::assertSame(200, $response->statusCode);
@@ -44,6 +53,10 @@ final class PhrameClientTest extends TestCase
 
         $openApi = $client->schemas()->openApi();
         self::assertSame('3.1.0', $openApi['openapi']);
+
+        $collection = $client->content()->list('node', 'article');
+        self::assertCount(1, $collection->items);
+        self::assertSame('Hello', $collection->items[0]->string('title'));
     }
 
     public function testConstructorAllowsCustomSubClientsAndRemainsBackwardsCompatible(): void
@@ -56,11 +69,14 @@ final class PhrameClientTest extends TestCase
         $defaultClient = new PhrameClient($config, $transport);
         self::assertInstanceOf(ConfigClient::class, $defaultClient->configs());
         self::assertInstanceOf(SchemaClient::class, $defaultClient->schemas());
+        self::assertInstanceOf(ContentClient::class, $defaultClient->content());
 
         $customConfigs = new ConfigClient($transport);
         $customSchemas = new SchemaClient($transport);
-        $customClient = new PhrameClient($config, $transport, $customConfigs, $customSchemas);
+        $customContent = new ContentClient($transport);
+        $customClient = new PhrameClient($config, $transport, $customConfigs, $customSchemas, $customContent);
         self::assertSame($customConfigs, $customClient->configs());
         self::assertSame($customSchemas, $customClient->schemas());
+        self::assertSame($customContent, $customClient->content());
     }
 }

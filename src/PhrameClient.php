@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace PhrameCms\Sdk;
 
 use PhrameCms\Sdk\Client\ConfigClient;
+use PhrameCms\Sdk\Client\ContentClient;
 use PhrameCms\Sdk\Client\SchemaClient;
 use PhrameCms\Sdk\Contract\ConfigClientInterface;
+use PhrameCms\Sdk\Contract\ContentClientInterface;
 use PhrameCms\Sdk\Contract\HttpTransportInterface;
 use PhrameCms\Sdk\Contract\PhrameClientInterface;
 use PhrameCms\Sdk\Contract\SchemaClientInterface;
@@ -21,14 +23,18 @@ final readonly class PhrameClient implements PhrameClientInterface
 
     private SchemaClientInterface $schemas;
 
+    private ContentClientInterface $content;
+
     public function __construct(
         private ClientConfig $config,
         private HttpTransportInterface $transport,
         ?ConfigClientInterface $configs = null,
         ?SchemaClientInterface $schemas = null,
+        ?ContentClientInterface $content = null,
     ) {
         $this->configs = $configs ?? new ConfigClient($transport);
         $this->schemas = $schemas ?? new SchemaClient($transport);
+        $this->content = $content ?? new ContentClient($transport);
     }
 
     public static function create(
@@ -61,5 +67,10 @@ final readonly class PhrameClient implements PhrameClientInterface
     public function transport(): HttpTransportInterface
     {
         return $this->transport;
+    }
+
+    public function content(): ContentClientInterface
+    {
+        return $this->content;
     }
 }

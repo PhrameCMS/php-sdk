@@ -1,0 +1,353 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PhrameCms\Sdk\Tests\Model;
+
+use PhrameCms\Sdk\Exception\TransportException;
+use PhrameCms\Sdk\Model\MutationResult;
+use PhrameCms\Sdk\Model\PageLinks;
+use PhrameCms\Sdk\Model\PageMeta;
+use PhrameCms\Sdk\Model\ResourceCollection;
+use PhrameCms\Sdk\Model\ResourceObject;
+use PhrameCms\Sdk\Model\RevisionRecord;
+use PHPUnit\Framework\TestCase;
+use UnexpectedValueException;
+
+final class ResourceObjectTest extends TestCase
+{
+    public function testResourceObjectFromArrayAndTypedGetters(): void
+    {
+        $resource = ResourceObject::fromArray([
+            'type' => 'node--article',
+            'id' => 'art_1',
+            'attributes' => [
+                'title' => 'Hello World',
+                'subtitle' => null,
+                'views' => 42,
+                'featured' => true,
+                'tags' => ['php', 'cms'],
+                'state' => 'published',
+                'createdAt' => '2026-01-10T12:00:00+00:00',
+                'updatedAt' => '2026-01-11T15:30:00+00:00',
+            ],
+            'relationships' => [
+                'author' => ['data' => ['type' => 'profile--author', 'id' => 'auth_1']],
+            ],
+            'meta' => [
+                'revisionId' => 'rev_1',
+                'displayLabel' => 'Hello World',
+            ],
+        ]);
+
+        self::assertSame('node--article', $resource->type);
+        self::assertSame('art_1', $resource->id);
+        self::assertTrue($resource->hasAttribute('title'));
+        self::assertTrue($resource->hasAttribute('subtitle'));
+        self::assertFalse($resource->hasAttribute('missing'));
+        self::assertSame('Hello World', $resource->string('title'));
+        self::assertSame('Hello World', $resource->nullableString('title'));
+        self::assertNull($resource->nullableString('subtitle'));
+        self::assertNull($resource->nullableString('missing'));
+        self::assertSame(42, $resource->int('views'));
+        self::assertTrue($resource->bool('featured'));
+        self::assertSame(['php', 'cms'], $resource->array('tags'));
+        self::assertSame('published', $resource->state());
+        self::assertSame('2026-01-10T12:00:00+00:00', $resource->createdAt());
+        self::assertSame('2026-01-11T15:30:00+00:00', $resource->updatedAt());
+        self::assertSame(['author' => ['data' => ['type' => 'profile--author', 'id' => 'auth_1']]], $resource->relationships);
+        self::assertSame(['revisionId' => 'rev_1', 'displayLabel' => 'Hello World'], $resource->meta);
+    }
+
+    public function testResourceObjectDefaultsOptionalMembersToEmptyArrays(): void
+    {
+        $resource = ResourceObject::fromArray([
+            'type' => 'node--article',
+            'id' => 'art_minimal',
+        ]);
+
+        self::assertSame([], $resource->attributes);
+        self::assertSame([], $resource->relationships);
+        self::assertSame([], $resource->meta);
+        self::assertNull($resource->state());
+        self::assertNull($resource->createdAt());
+        self::assertNull($resource->updatedAt());
+    }
+
+    public function testResourceObjectRejectsMissingType(): void
+    {
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('non-empty string "type"');
+
+        ResourceObject::fromArray(['type' => ' ', 'id' => 'art_1']);
+    }
+
+    public function testResourceObjectRejectsMissingId(): void
+    {
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('non-empty string "id"');
+
+        ResourceObject::fromArray(['type' => 'node--article', 'id' => '   ']);
+    }
+
+    public function testResourceObjectRejectsInvalidAttributesMember(): void
+    {
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('member "attributes" must be an object');
+
+        ResourceObject::fromArray([
+            'type' => 'node--article',
+            'id' => 'art_1',
+            'attributes' => 'invalid',
+        ]);
+    }
+
+    public function testTypedGettersThrowOnMissingOrWrongType(): void
+    {
+        $resource = ResourceObject::fromArray([
+            'type' => 'node--article',
+            'id' => 'art_1',
+            'attributes' => [
+                'str' => 123,
+                'num' => '123',
+                'flag' => 1,
+                'list' => 'not-array',
+            ],
+        ]);
+
+        try {
+            $resource->string('missing');
+            self::fail('Expected UnexpectedValueException for missing attribute.');
+        } catch (UnexpectedValueException $e) {
+            self::assertStringContainsString('Attribute "missing" is missing.', $e->getMessage());
+        }
+
+        try {
+            $resource->string('str');
+            self::fail('Expected UnexpectedValueException for non-string attribute.');
+        } catch (UnexpectedValueException $e) {
+            self::assertStringContainsString('Attribute "str" must be a string, got int.', $e->getMessage());
+        }
+
+        try {
+            $resource->nullableString('str');
+            self::fail('Expected UnexpectedValueException for non-string nullableString attribute.');
+        } catch (UnexpectedValueException $e) {
+            self::assertStringContainsString('Attribute "str" must be a string or null, got int.', $e->getMessage());
+        }
+
+        try {
+            $resource->int('num');
+            self::fail('Expected UnexpectedValueException for non-int attribute.');
+        } catch (UnexpectedValueException $e) {
+            self::assertStringContainsString('Attribute "num" must be an int, got string.', $e->getMessage());
+        }
+
+        try {
+            $resource->bool('flag');
+            self::fail('Expected UnexpectedValueException for non-bool attribute.');
+        } catch (UnexpectedValueException $e) {
+            self::assertStringContainsString('Attribute "flag" must be a bool, got int.', $e->getMessage());
+        }
+
+        try {
+            $resource->array('list');
+            self::fail('Expected UnexpectedValueException for non-array attribute.');
+        } catch (UnexpectedValueException $e) {
+            self::assertStringContainsString('Attribute "list" must be an array, got string.', $e->getMessage());
+        }
+    }
+
+    public function testResourceCollectionDeserializesMetaLinksAndFindsIncluded(): void
+    {
+        $collection = ResourceCollection::fromDocument([
+            'data' => [
+                [
+                    'type' => 'node--article',
+                    'id' => 'art_1',
+                    'attributes' => ['title' => 'First'],
+                ],
+            ],
+            'included' => [
+                [
+                    'type' => 'profile--author',
+                    'id' => 'auth_alice',
+                    'attributes' => ['display_name' => 'Alice'],
+                ],
+                [
+                    'type' => 'taxonomy--tag',
+                    'id' => 'tag_php',
+                    'attributes' => ['label' => 'PHP'],
+                ],
+            ],
+            'meta' => [
+                'total' => 10,
+                'limit' => 2,
+                'offset' => 4,
+                'cursor' => 'abc',
+            ],
+            'links' => [
+                'self' => '/api/v1/content/node/article?page[limit]=2&page[offset]=4',
+                'first' => '/api/v1/content/node/article?page[limit]=2&page[offset]=0',
+                'prev' => '/api/v1/content/node/article?page[limit]=2&page[offset]=2',
+                'next' => '/api/v1/content/node/article?page[limit]=2&page[offset]=6',
+                'last' => '/api/v1/content/node/article?page[limit]=2&page[offset]=8',
+            ],
+        ]);
+
+        self::assertCount(1, $collection->items);
+        self::assertSame('art_1', $collection->items[0]->id);
+        self::assertCount(2, $collection->included);
+
+        $author = $collection->findIncluded('profile--author', 'auth_alice');
+        self::assertNotNull($author);
+        self::assertSame('Alice', $author->string('display_name'));
+
+        $tag = $collection->findIncluded('taxonomy--tag', 'tag_php');
+        self::assertNotNull($tag);
+        self::assertSame('PHP', $tag->string('label'));
+
+        self::assertNull($collection->findIncluded('profile--author', 'auth_bob'));
+        self::assertNull($collection->findIncluded('taxonomy--tag', 'auth_alice'));
+
+        self::assertSame(10, $collection->meta->total);
+        self::assertSame(2, $collection->meta->limit);
+        self::assertSame(4, $collection->meta->offset);
+        self::assertSame(['cursor' => 'abc'], $collection->meta->extra);
+
+        self::assertSame('/api/v1/content/node/article?page[limit]=2&page[offset]=4', $collection->links->self);
+        self::assertSame('/api/v1/content/node/article?page[limit]=2&page[offset]=0', $collection->links->first);
+        self::assertSame('/api/v1/content/node/article?page[limit]=2&page[offset]=2', $collection->links->prev);
+        self::assertSame('/api/v1/content/node/article?page[limit]=2&page[offset]=6', $collection->links->next);
+        self::assertSame('/api/v1/content/node/article?page[limit]=2&page[offset]=8', $collection->links->last);
+    }
+
+    public function testResourceCollectionRejectsMalformedPayloads(): void
+    {
+        try {
+            ResourceCollection::fromDocument(['data' => ['type' => 'node--article', 'id' => '1']]);
+            self::fail('Expected TransportException for non-list data.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('list "data"', $e->getMessage());
+        }
+
+        try {
+            ResourceCollection::fromDocument(['data' => ['not-an-object']]);
+            self::fail('Expected TransportException for scalar data item.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('"data" items must be objects', $e->getMessage());
+        }
+
+        try {
+            ResourceCollection::fromDocument(['data' => [], 'included' => 'bad']);
+            self::fail('Expected TransportException for non-list included.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('"included" member must be a list', $e->getMessage());
+        }
+
+        try {
+            ResourceCollection::fromDocument(['data' => [], 'included' => [123]]);
+            self::fail('Expected TransportException for non-object included item.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('"included" items must be objects', $e->getMessage());
+        }
+    }
+
+    public function testPageMetaAndPageLinksHandleMissingAndInvalidFields(): void
+    {
+        $meta = PageMeta::fromArray(['total' => '5', 'extraKey' => 'value']);
+        self::assertSame(0, $meta->total);
+        self::assertSame(0, $meta->limit);
+        self::assertSame(0, $meta->offset);
+        self::assertSame(['extraKey' => 'value'], $meta->extra);
+
+        $links = PageLinks::fromArray(['self' => '', 'next' => 123, 'first' => '/first']);
+        self::assertNull($links->self);
+        self::assertSame('/first', $links->first);
+        self::assertNull($links->prev);
+        self::assertNull($links->next);
+        self::assertNull($links->last);
+    }
+
+    public function testRevisionRecordFromArrayAndTypeValidation(): void
+    {
+        $revision = RevisionRecord::fromArray([
+            'type' => 'entity-revision',
+            'id' => 'rev_10',
+            'attributes' => [
+                'entityId' => 'art_1',
+                'entityType' => 'node',
+                'bundle' => 'article',
+                'state' => 'published',
+                'fields' => ['title' => 'Published Title'],
+                'logMessage' => 'Published article',
+                'actorId' => 'user_1',
+                'actorType' => 'user',
+                'createdAt' => '2026-02-01T10:00:00+00:00',
+            ],
+        ]);
+
+        self::assertSame('rev_10', $revision->revisionId);
+        self::assertSame('art_1', $revision->entityId);
+        self::assertSame('node', $revision->entityType);
+        self::assertSame('article', $revision->bundle);
+        self::assertSame('published', $revision->state);
+        self::assertSame(['title' => 'Published Title'], $revision->fields);
+        self::assertSame('Published article', $revision->logMessage);
+        self::assertSame('user_1', $revision->actorId);
+        self::assertSame('user', $revision->actorType);
+        self::assertSame('2026-02-01T10:00:00+00:00', $revision->createdAt);
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Expected revision resource type "entity-revision", got "node--article".');
+
+        RevisionRecord::fromArray([
+            'type' => 'node--article',
+            'id' => 'art_1',
+        ]);
+    }
+
+    public function testMutationResultHandlesLiveDryRunDeleteAndInvalidData(): void
+    {
+        $dryRun = MutationResult::fromDocument([
+            'data' => [
+                'type' => 'node--article',
+                'id' => 'art_dry',
+                'attributes' => ['title' => 'Preview'],
+            ],
+            'meta' => [
+                'dryRun' => true,
+                'diff' => [
+                    'before' => null,
+                    'after' => ['fields' => ['title' => 'Preview']],
+                ],
+            ],
+        ]);
+
+        self::assertNotNull($dryRun->resource);
+        self::assertSame('art_dry', $dryRun->resource->id);
+        self::assertTrue($dryRun->dryRun);
+        self::assertSame(['before' => null, 'after' => ['fields' => ['title' => 'Preview']]], $dryRun->diff);
+        self::assertTrue($dryRun->meta['dryRun']);
+
+        $deleted = MutationResult::fromDocument([
+            'data' => null,
+            'meta' => [
+                'id' => 'art_1',
+                'deleted' => true,
+                'dryRun' => false,
+                'diff' => null,
+            ],
+        ]);
+
+        self::assertNull($deleted->resource);
+        self::assertFalse($deleted->dryRun);
+        self::assertNull($deleted->diff);
+        self::assertTrue($deleted->meta['deleted']);
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('mutation "data" member must be an object or null');
+
+        MutationResult::fromDocument(['data' => ['invalid-list']]);
+    }
+}
