@@ -1,0 +1,149 @@
+{
+  "data": [
+    {
+      "type": "node--article",
+      "id": "art_03",
+      "attributes": {
+        "title": "Headless PHP with PhrameCMS",
+        "slug": "headless-php-with-phramecms",
+        "summary": "Consume the JSON:API endpoints from any PSR-18 client.",
+        "reading_time": 6,
+        "featured": true,
+        "author": "auth_01",
+        "tags": ["tag_php", "tag_api"],
+        "state": "published",
+        "createdAt": "2026-03-10T09:15:00+00:00",
+        "updatedAt": "2026-03-12T14:30:00+00:00",
+        "createdBy": "usr_editor",
+        "updatedBy": "usr_editor"
+      },
+      "relationships": {
+        "author": {
+          "data": {
+            "type": "profile--author",
+            "id": "auth_01"
+          }
+        },
+        "tags": {
+          "data": [
+            {
+              "type": "taxonomy_term--tag",
+              "id": "tag_php"
+            },
+            {
+              "type": "taxonomy_term--tag",
+              "id": "tag_api"
+            }
+          ]
+        }
+      },
+      "meta": {
+        "revisionId": "rev_03_b",
+        "displayLabel": "Headless PHP with PhrameCMS"
+      }
+    },
+    {
+      "type": "node--article",
+      "id": "art_04",
+      "attributes": {
+        "title": "Schema-Driven Workflows",
+        "slug": "schema-driven-workflows",
+        "summary": null,
+        "reading_time": 4,
+        "featured": false,
+        "author": "auth_01",
+        "tags": ["tag_api"],
+        "state": "published",
+        "createdAt": "2026-03-08T11:00:00+00:00",
+        "updatedAt": "2026-03-08T11:00:00+00:00",
+        "createdBy": "usr_editor",
+        "updatedBy": "usr_editor"
+      },
+      "relationships": {
+        "author": {
+          "data": {
+            "type": "profile--author",
+            "id": "auth_01"
+          }
+        },
+        "tags": {
+          "data": [
+            {
+              "type": "taxonomy_term--tag",
+              "id": "tag_api"
+            }
+          ]
+        }
+      },
+      "meta": {
+        "revisionId": "rev_04_a",
+        "displayLabel": "Schema-Driven Workflows"
+      }
+    }
+  ],
+  "included": [
+    {
+      "type": "profile--author",
+      "id": "auth_01",
+      "attributes": {
+        "display_name": "Ada Lovelace",
+        "bio": "Principal systems architect.",
+        "state": "published",
+        "createdAt": "2026-01-15T08:00:00+00:00",
+        "updatedAt": "2026-02-01T10:00:00+00:00",
+        "createdBy": "usr_admin",
+        "updatedBy": "usr_admin"
+      },
+      "meta": {
+        "revisionId": "rev_auth_01",
+        "displayLabel": "Ada Lovelace"
+      }
+    },
+    {
+      "type": "taxonomy_term--tag",
+      "id": "tag_php",
+      "attributes": {
+        "name": "PHP 8.5",
+        "slug": "php-8-5",
+        "state": "published",
+        "createdAt": "2026-01-10T08:00:00+00:00",
+        "updatedAt": "2026-01-10T08:00:00+00:00",
+        "createdBy": "usr_admin",
+        "updatedBy": "usr_admin"
+      },
+      "meta": {
+        "revisionId": "rev_tag_php",
+        "displayLabel": "PHP 8.5"
+      }
+    },
+    {
+      "type": "taxonomy_term--tag",
+      "id": "tag_api",
+      "attributes": {
+        "name": "JSON:API",
+        "slug": "json-api",
+        "state": "published",
+        "createdAt": "2026-01-10T08:05:00+00:00",
+        "updatedAt": "2026-01-10T08:05:00+00:00",
+        "createdBy": "usr_admin",
+        "updatedBy": "usr_admin"
+      },
+      "meta": {
+        "revisionId": "rev_tag_api",
+        "displayLabel": "JSON:API"
+      }
+    }
+  ],
+  "meta": {
+    "total": 5,
+    "limit": 2,
+    "offset": 2
+  },
+  "links": {
+    "self": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-createdAt&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=2",
+    "first": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-createdAt&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=0",
+    "prev": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-createdAt&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=0",
+    "next": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-createdAt&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=4",
+    "last": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-createdAt&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=4"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "https://phramecms.dev/problems/unauthorized",
+  "title": "Unauthorized",
+  "status": 401,
+  "detail": "Authentication required.",
+  "instance": "/api/v1/content/node/article"
+}

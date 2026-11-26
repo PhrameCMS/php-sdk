@@ -1,0 +1,49 @@
+{
+  "data": [
+    {
+      "type": "entity-revision",
+      "id": "rev_03_b",
+      "attributes": {
+        "entityId": "art_03",
+        "entityType": "node",
+        "bundle": "article",
+        "state": "published",
+        "fields": {
+          "title": "Headless PHP with PhrameCMS",
+          "slug": "headless-php-with-phramecms",
+          "reading_time": 6
+        },
+        "logMessage": "Published revised edition",
+        "actorId": "usr_editor",
+        "actorType": "user",
+        "createdAt": "2026-03-12T14:30:00+00:00"
+      }
+    },
+    {
+      "type": "entity-revision",
+      "id": "rev_03_a",
+      "attributes": {
+        "entityId": "art_03",
+        "entityType": "node",
+        "bundle": "article",
+        "state": "draft",
+        "fields": {
+          "title": "Headless PHP Draft",
+          "slug": "headless-php-with-phramecms",
+          "reading_time": 5
+        },
+        "logMessage": "Initial draft",
+        "actorId": "agent_writer",
+        "actorType": "agent",
+        "createdAt": "2026-03-10T09:15:00+00:00"
+      }
+    }
+  ],
+  "meta": {
+    "entityId": "art_03",
+    "count": 2
+  },
+  "links": {
+    "self": "/api/v1/content/node/article/art_03/revisions"
+  }
+}

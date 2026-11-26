@@ -1,0 +1,43 @@
+{
+  "data": null,
+  "meta": {
+    "empty": false,
+    "diff": {
+      "created": [
+        {
+          "name": "site.analytics",
+          "before": null,
+          "after": {
+            "enabled": true,
+            "provider": "plausible"
+          }
+        }
+      ],
+      "updated": [
+        {
+          "name": "site.settings",
+          "before": {
+            "name": "PhrameCMS Docs",
+            "locale": "en"
+          },
+          "after": {
+            "name": "PhrameCMS Portal",
+            "locale": "en"
+          }
+        }
+      ],
+      "deleted": [
+        {
+          "name": "site.legacy_banner",
+          "before": {
+            "visible": true
+          },
+          "after": null
+        }
+      ]
+    }
+  },
+  "links": {
+    "self": "/api/v1/config/diff"
+  }
+}

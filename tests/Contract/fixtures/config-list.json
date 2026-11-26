@@ -1,0 +1,22 @@
+{
+  "data": [
+    {
+      "type": "config",
+      "id": "entity.bundle.node.article"
+    },
+    {
+      "type": "config",
+      "id": "site.settings"
+    },
+    {
+      "type": "config",
+      "id": "site.theme"
+    }
+  ],
+  "meta": {
+    "count": 3
+  },
+  "links": {
+    "self": "/api/v1/config"
+  }
+}

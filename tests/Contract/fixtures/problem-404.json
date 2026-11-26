@@ -1,0 +1,7 @@
+{
+  "type": "https://phramecms.dev/problems/not-found",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Entity \"art_missing\" was not found.",
+  "instance": "/api/v1/content/node/article/art_missing"
+}

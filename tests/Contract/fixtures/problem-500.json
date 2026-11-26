@@ -1,0 +1,7 @@
+{
+  "type": "https://phramecms.dev/problems/internal-server-error",
+  "title": "Internal Server Error",
+  "status": 500,
+  "detail": "An internal server error occurred.",
+  "instance": "/api/v1/content/node/article"
+}

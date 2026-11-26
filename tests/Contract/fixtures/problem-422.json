@@ -1,0 +1,19 @@
+{
+  "type": "https://phramecms.dev/problems/validation-error",
+  "title": "Unprocessable Content",
+  "status": 422,
+  "detail": "Validation failed for bundle \"node.article\".",
+  "instance": "/api/v1/content/node/article",
+  "errors": [
+    {
+      "path": "fields.title",
+      "message": "The property \"title\" is required.",
+      "keyword": "required"
+    },
+    {
+      "path": "fields.slug",
+      "message": "String does not match pattern \"^[a-z0-9-]+$\".",
+      "keyword": "pattern"
+    }
+  ]
+}

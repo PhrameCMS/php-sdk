@@ -1,0 +1,52 @@
+{
+  "data": {
+    "type": "entity-schema",
+    "id": "node.article",
+    "attributes": {
+      "entityType": "node",
+      "bundle": "article",
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "Article",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "title": "Title"
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "title": "Slug"
+          },
+          "reading_time": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Reading time"
+          },
+          "featured": {
+            "type": "boolean",
+            "default": false,
+            "title": "Featured"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Long-form editorial articles.",
+        "x-phrame-label-template": "{title}",
+        "required": ["title", "slug"]
+      }
+    }
+  },
+  "links": {
+    "self": "/api/v1/schema/entities/node/article"
+  }
+}

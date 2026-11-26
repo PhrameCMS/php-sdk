@@ -1,0 +1,7 @@
+{
+  "type": "https://phramecms.dev/problems/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "detail": "Actor lacks required permission \"entity.node.article.create\".",
+  "instance": "/api/v1/content/node/article"
+}

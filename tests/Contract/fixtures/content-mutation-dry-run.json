@@ -1,0 +1,43 @@
+{
+  "data": {
+    "type": "node--article",
+    "id": "ent_dry_run_preview",
+    "attributes": {
+      "title": "Release Notes 0.2",
+      "slug": "release-notes-0-2",
+      "featured": false,
+      "state": "draft",
+      "createdAt": "2026-03-15T10:00:00+00:00",
+      "updatedAt": "2026-03-15T10:00:00+00:00",
+      "createdBy": "usr_editor",
+      "updatedBy": "usr_editor"
+    },
+    "meta": {
+      "revisionId": "rev_dry_run_preview",
+      "displayLabel": "Release Notes 0.2"
+    }
+  },
+  "meta": {
+    "dryRun": true,
+    "diff": {
+      "before": null,
+      "after": {
+        "id": "ent_dry_run_preview",
+        "entityType": "node",
+        "bundle": "article",
+        "revisionId": "rev_dry_run_preview",
+        "state": "draft",
+        "displayLabel": "Release Notes 0.2",
+        "fields": {
+          "title": "Release Notes 0.2",
+          "slug": "release-notes-0-2",
+          "featured": false
+        },
+        "createdAt": "2026-03-15T10:00:00+00:00",
+        "updatedAt": "2026-03-15T10:00:00+00:00",
+        "createdBy": "usr_editor",
+        "updatedBy": "usr_editor"
+      }
+    }
+  }
+}

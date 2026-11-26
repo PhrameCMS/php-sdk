@@ -1,0 +1,54 @@
+{
+  "data": {
+    "type": "node--article",
+    "id": "art_03",
+    "attributes": {
+      "title": "Headless PHP with PhrameCMS",
+      "slug": "headless-php-with-phramecms",
+      "summary": "Consume the JSON:API endpoints from any PSR-18 client.",
+      "reading_time": 6,
+      "featured": true,
+      "author": "auth_01",
+      "tags": ["tag_php", "tag_api"],
+      "state": "published",
+      "createdAt": "2026-03-10T09:15:00+00:00",
+      "updatedAt": "2026-03-12T14:30:00+00:00",
+      "createdBy": "usr_editor",
+      "updatedBy": "usr_editor"
+    },
+    "relationships": {
+      "author": {
+        "data": {
+          "type": "profile--author",
+          "id": "auth_01"
+        }
+      }
+    },
+    "meta": {
+      "revisionId": "rev_03_b",
+      "displayLabel": "Headless PHP with PhrameCMS"
+    }
+  },
+  "included": [
+    {
+      "type": "profile--author",
+      "id": "auth_01",
+      "attributes": {
+        "display_name": "Ada Lovelace",
+        "bio": "Principal systems architect.",
+        "state": "published",
+        "createdAt": "2026-01-15T08:00:00+00:00",
+        "updatedAt": "2026-02-01T10:00:00+00:00",
+        "createdBy": "usr_admin",
+        "updatedBy": "usr_admin"
+      },
+      "meta": {
+        "revisionId": "rev_auth_01",
+        "displayLabel": "Ada Lovelace"
+      }
+    }
+  ],
+  "links": {
+    "self": "/api/v1/content/node/article/art_03"
+  }
+}

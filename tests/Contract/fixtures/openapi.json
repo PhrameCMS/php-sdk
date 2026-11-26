@@ -1,0 +1,99 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PhrameCMS API",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/content/node/article": {
+      "get": {
+        "operationId": "list_node_article",
+        "summary": "List node/article entities"
+      },
+      "post": {
+        "operationId": "create_node_article",
+        "summary": "Create node/article entity"
+      }
+    },
+    "/api/v1/config": {
+      "get": {
+        "operationId": "listConfig",
+        "summary": "List configuration names"
+      }
+    },
+    "/api/v1/schema": {
+      "get": {
+        "operationId": "listSchemas",
+        "summary": "List compiled entity bundle schemas"
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "operationId": "getOpenApi",
+        "summary": "OpenAPI 3.1 specification",
+        "security": []
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Bearer token authentication."
+      }
+    },
+    "schemas": {
+      "ProblemDetails": {
+        "type": "object",
+        "required": ["type", "title", "status"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ResourceObject": {
+        "type": "object",
+        "required": ["type", "id"],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "JsonApiDocument": {
+        "type": "object",
+        "required": ["data"]
+      }
+    }
+  }
+}

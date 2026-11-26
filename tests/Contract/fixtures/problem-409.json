@@ -1,0 +1,7 @@
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Entity \"art_03\" already exists.",
+  "instance": "/api/v1/content/node/article"
+}
