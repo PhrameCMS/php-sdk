@@ -1,6 +1,6 @@
 # PhrameCMS PHP SDK (`phramecms/php-sdk`)
 
-Official, framework-agnostic **PHP 8.5** client SDK for the [PhrameCMS](https://git.itsup.dk/PhrameCMS) HTTP API (`phramecms/api`).
+Official, framework-agnostic **PHP 8.5** client SDK for the [PhrameCMS](https://github.com/PhrameCMS) HTTP API (`phramecms/api`).
 
 - **Zero framework lock-in** — core runtime dependencies are strictly `php: ^8.5`, `psr/http-client: ^1.0`, `psr/http-factory: ^1.0`, and `psr/http-message: ^2.0`.
 - **Typed JSON:API & OpenAPI clients** — fluent `ContentQuery` builder, immutable `final readonly` DTOs for Content, Config, and Schema/OpenAPI APIs.
@@ -38,16 +38,16 @@ composer require symfony/http-client nyholm/psr7
 composer require guzzlehttp/guzzle
 ```
 
-### Installing during `0.x` via Forgejo VCS Repository
+### Installing during `0.x` via GitHub VCS Repository
 
-While `phramecms/php-sdk` is in `0.x` development, configure the Forgejo HTTPS VCS repository in your project's `composer.json`:
+While `phramecms/php-sdk` is in `0.x` development, configure the GitHub HTTPS VCS repository in your project's `composer.json`:
 
 ```json
 {
     "repositories": [
         {
             "type": "vcs",
-            "url": "https://git.itsup.dk/PhrameCMS/php-sdk.git"
+            "url": "https://github.com/PhrameCMS/php-sdk.git"
         }
     ],
     "minimum-stability": "dev",
