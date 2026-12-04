@@ -38,29 +38,6 @@ composer require symfony/http-client nyholm/psr7
 composer require guzzlehttp/guzzle
 ```
 
-### Installing during `0.x` via GitHub VCS Repository
-
-While `phramecms/php-sdk` is in `0.x` development, configure the GitHub HTTPS VCS repository in your project's `composer.json`:
-
-```json
-{
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "https://github.com/PhrameCMS/php-sdk.git"
-        }
-    ],
-    "minimum-stability": "dev",
-    "prefer-stable": true
-}
-```
-
-Then require the package:
-
-```bash
-composer require phramecms/php-sdk:dev-main
-```
-
 ---
 
 ## Symfony Integration (`PhrameCmsBundle`)
