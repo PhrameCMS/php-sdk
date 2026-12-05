@@ -1,3 +1,11 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PhrameCMS/.github/main/brand/logo-wordmark-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/PhrameCMS/.github/main/brand/logo-wordmark-light.svg">
+    <img src="https://raw.githubusercontent.com/PhrameCMS/.github/main/brand/logo-wordmark-light.svg" alt="PhrameCMS" height="44">
+  </picture>
+</p>
+
 # PhrameCMS PHP SDK (`phramecms/php-sdk`)
 
 Official, framework-agnostic **PHP 8.5** client SDK for the [PhrameCMS](https://github.com/PhrameCMS) HTTP API (`phramecms/api`).
