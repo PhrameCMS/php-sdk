@@ -737,4 +737,31 @@ final class ContentClientTest extends TestCase
         self::assertSame('..', $result->resource?->state());
         self::assertSame('/api/v1/content/node/article/art_1/transitions', $stub->lastRequest()->getUri()->getPath());
     }
+
+    public function testEmptyCreateAndUpdateAttributesSerializeAsJsonObject(): void
+    {
+        $stub = new StubPsr18Client();
+        $stub->queueJson(201, [
+            'data' => ['type' => 'node--article', 'id' => 'art_empty', 'attributes' => []],
+            'meta' => ['dryRun' => false, 'diff' => null],
+        ]);
+        $stub->queueJson(200, [
+            'data' => ['type' => 'node--article', 'id' => 'art_empty', 'attributes' => []],
+            'meta' => ['dryRun' => false, 'diff' => null],
+        ]);
+
+        $client = $this->createClient($stub);
+
+        $client->create('node', 'article', []);
+        self::assertSame(
+            '{"data":{"type":"node--article","attributes":{}}}',
+            (string) $stub->requests()[0]->getBody(),
+        );
+
+        $client->update('node', 'article', 'art_empty', []);
+        self::assertSame(
+            '{"data":{"type":"node--article","id":"art_empty","attributes":{}}}',
+            (string) $stub->requests()[1]->getBody(),
+        );
+    }
 }

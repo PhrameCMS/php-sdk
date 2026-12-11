@@ -91,6 +91,28 @@ final class ContentQueryTest extends TestCase
         ], $query->toQueryParams());
     }
 
+    public function testNormalizesNestedBooleansInFilterMaps(): void
+    {
+        $query = ContentQuery::create()
+            ->filter('featured', ['eq' => true])
+            ->filter('archived', ['neq' => false])
+            ->filter('flags', ['in' => [true, false, 'custom']]);
+
+        self::assertSame([
+            'featured' => ['eq' => true],
+            'archived' => ['neq' => false],
+            'flags' => ['in' => [true, false, 'custom']],
+        ], $query->getFilters());
+
+        self::assertSame([
+            'filter' => [
+                'featured' => ['eq' => 'true'],
+                'archived' => ['neq' => 'false'],
+                'flags' => ['in' => ['true', 'false', 'custom']],
+            ],
+        ], $query->toQueryParams());
+    }
+
     public function testLimitAndOffsetCanBeSetIndependently(): void
     {
         $limitOnly = ContentQuery::create()->limit(1);
