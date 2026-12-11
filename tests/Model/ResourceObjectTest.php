@@ -9,6 +9,7 @@ use PhrameCms\Sdk\Model\MutationResult;
 use PhrameCms\Sdk\Model\PageLinks;
 use PhrameCms\Sdk\Model\PageMeta;
 use PhrameCms\Sdk\Model\ResourceCollection;
+use PhrameCms\Sdk\Model\ResourceDocument;
 use PhrameCms\Sdk\Model\ResourceObject;
 use PhrameCms\Sdk\Model\RevisionRecord;
 use PHPUnit\Framework\TestCase;
@@ -349,5 +350,106 @@ final class ResourceObjectTest extends TestCase
         $this->expectExceptionMessage('mutation "data" member must be an object or null');
 
         MutationResult::fromDocument(['data' => ['invalid-list']]);
+    }
+
+    public function testResourceDocumentDeserializesIncludedLinksMetaAndFindsIncluded(): void
+    {
+        $document = ResourceDocument::fromDocument([
+            'data' => [
+                'type' => 'node--article',
+                'id' => 'art_1',
+                'attributes' => ['title' => 'Single'],
+            ],
+            'included' => [
+                [
+                    'type' => 'profile--author',
+                    'id' => 'auth_alice',
+                    'attributes' => ['display_name' => 'Alice'],
+                ],
+                [
+                    'type' => 'taxonomy--tag',
+                    'id' => 'tag_php',
+                    'attributes' => ['label' => 'PHP'],
+                ],
+            ],
+            'links' => [
+                'self' => '/api/v1/content/node/article/art_1',
+            ],
+            'meta' => [
+                'version' => '1.0',
+            ],
+        ]);
+
+        self::assertSame('art_1', $document->resource->id);
+        self::assertSame('Single', $document->resource->string('title'));
+        self::assertCount(2, $document->included);
+
+        $author = $document->findIncluded('profile--author', 'auth_alice');
+        self::assertNotNull($author);
+        self::assertSame('Alice', $author->string('display_name'));
+
+        $tag = $document->findIncluded('taxonomy--tag', 'tag_php');
+        self::assertNotNull($tag);
+        self::assertSame('PHP', $tag->string('label'));
+
+        self::assertNull($document->findIncluded('profile--author', 'auth_bob'));
+        self::assertNull($document->findIncluded('taxonomy--tag', 'auth_alice'));
+        self::assertSame(['self' => '/api/v1/content/node/article/art_1'], $document->links);
+        self::assertSame(['version' => '1.0'], $document->meta);
+
+        $minimal = ResourceDocument::fromDocument([
+            'data' => ['type' => 'node--article', 'id' => 'art_min'],
+            'included' => null,
+        ]);
+        self::assertSame([], $minimal->included);
+        self::assertSame([], $minimal->links);
+        self::assertSame([], $minimal->meta);
+    }
+
+    public function testResourceDocumentRejectsMalformedPayloads(): void
+    {
+        try {
+            ResourceDocument::fromDocument(['data' => []]);
+            self::fail('Expected TransportException for list data.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('object "data" member', $e->getMessage());
+        }
+
+        try {
+            ResourceDocument::fromDocument(['data' => 'not-an-object']);
+            self::fail('Expected TransportException for non-array data.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('object "data" member', $e->getMessage());
+        }
+
+        try {
+            ResourceDocument::fromDocument([
+                'data' => ['type' => 'node--article', 'id' => '1'],
+                'included' => 'bad',
+            ]);
+            self::fail('Expected TransportException for non-list included.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('"included" member must be a list', $e->getMessage());
+        }
+
+        try {
+            ResourceDocument::fromDocument([
+                'data' => ['type' => 'node--article', 'id' => '1'],
+                'included' => ['key' => ['type' => 'a--b', 'id' => '1']],
+            ]);
+            self::fail('Expected TransportException for associative included.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('"included" member must be a list', $e->getMessage());
+        }
+
+        try {
+            ResourceDocument::fromDocument([
+                'data' => ['type' => 'node--article', 'id' => '1'],
+                'included' => [123],
+            ]);
+            self::fail('Expected TransportException for non-object included item.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('"included" items must be objects', $e->getMessage());
+        }
     }
 }

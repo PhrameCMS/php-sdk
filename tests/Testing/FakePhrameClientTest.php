@@ -11,6 +11,7 @@ use PhrameCms\Sdk\Exception\NotFoundException;
 use PhrameCms\Sdk\Exception\TransportException;
 use PhrameCms\Sdk\Http\ResponseData;
 use PhrameCms\Sdk\Model\BundleSchema;
+use PhrameCms\Sdk\Model\ResourceDocument;
 use PhrameCms\Sdk\Model\ResourceObject;
 use PhrameCms\Sdk\Query\ContentQuery;
 use PhrameCms\Sdk\Testing\FakeConfigClient;
@@ -73,7 +74,7 @@ final class FakePhrameClientTest extends TestCase
             );
 
         self::assertCount(2, $client->content()->list('node', 'article')->items);
-        self::assertSame('Explicit', $client->content()->get('node', 'page', 'p1')->string('title'));
+        self::assertSame('Explicit', $client->content()->get('node', 'page', 'p1')->resource->string('title'));
 
         $this->expectException(InvalidArgumentException::class);
         $client->withResource(new ResourceObject('invalid-type', 'bad-1'));
@@ -322,14 +323,40 @@ final class FakePhrameClientTest extends TestCase
         self::assertSame('a2', $found->id);
         self::assertNull($client->content()->findOneBy('node', 'article', ['slug' => 'none']));
 
-        // get with sparse fields
-        $sparse = $client->content()->get(
+        // get with sparse fields and includes
+        $author = new ResourceObject('profile--author', 'auth-1', ['display_name' => 'Ada', 'email' => 'ada@example.test']);
+        $client
+            ->withResource($author)
+            ->withResource(new ResourceObject(
+                type: 'node--article',
+                id: 'a-rel',
+                attributes: ['title' => 'With Author', 'extra' => 'hidden'],
+                relationships: ['author' => ['data' => ['type' => 'profile--author', 'id' => 'auth-1']]],
+            ));
+
+        $doc = $client->content()->get(
             'node',
             'article',
-            'a1',
-            ContentQuery::create()->sparseFields('node--article', ['title']),
+            'a-rel',
+            ContentQuery::create()
+                ->include('author')
+                ->sparseFields('node--article', ['title'])
+                ->sparseFields('profile--author', ['display_name']),
         );
-        self::assertSame(['title' => 'One'], $sparse->attributes);
+        self::assertInstanceOf(ResourceDocument::class, $doc);
+        self::assertSame(['title' => 'With Author'], $doc->resource->attributes);
+        self::assertSame([], $doc->resource->relationships);
+        self::assertCount(1, $doc->included);
+        $includedAuthor = $doc->findIncluded('profile--author', 'auth-1');
+        self::assertNotNull($includedAuthor);
+        self::assertSame(['display_name' => 'Ada'], $includedAuthor->attributes);
+        self::assertSame(['self' => '/api/v1/content/node/article/a-rel'], $doc->links);
+
+        // get without query
+        $plain = $client->content()->get('node', 'article', 'a1');
+        self::assertSame('One', $plain->resource->string('title'));
+        self::assertSame([], $plain->included);
+        self::assertSame(['self' => '/api/v1/content/node/article/a1'], $plain->links);
 
         // get missing throws NotFoundException
         $this->expectException(NotFoundException::class);
@@ -378,7 +405,7 @@ final class FakePhrameClientTest extends TestCase
         );
         self::assertTrue($dryUpdate->dryRun);
         self::assertSame('Preview Title', $dryUpdate->resource?->string('title'));
-        self::assertSame('Hello World', $client->content()->get('node', 'article', 'article-1')->string('title'));
+        self::assertSame('Hello World', $client->content()->get('node', 'article', 'article-1')->resource->string('title'));
         self::assertCount(1, $client->recordedMutations());
 
         // Live update
@@ -392,7 +419,7 @@ final class FakePhrameClientTest extends TestCase
         );
         self::assertFalse($updated->dryRun);
         self::assertSame('Updated Title', $updated->resource?->string('title'));
-        self::assertSame('Updated Title', $client->content()->get('node', 'article', 'article-1')->string('title'));
+        self::assertSame('Updated Title', $client->content()->get('node', 'article', 'article-1')->resource->string('title'));
 
         // Dry-run transition makes zero state changes
         $dryTransition = $client->content()->transition(
@@ -404,7 +431,7 @@ final class FakePhrameClientTest extends TestCase
         );
         self::assertTrue($dryTransition->dryRun);
         self::assertSame(['state' => ['before' => 'draft', 'after' => 'published']], $dryTransition->diff);
-        self::assertSame('draft', $client->content()->get('node', 'article', 'article-1')->state());
+        self::assertSame('draft', $client->content()->get('node', 'article', 'article-1')->resource->state());
 
         // Live transition
         $transitioned = $client->content()->transition(
@@ -417,7 +444,7 @@ final class FakePhrameClientTest extends TestCase
         );
         self::assertFalse($transitioned->dryRun);
         self::assertSame('published', $transitioned->resource?->state());
-        self::assertSame('published', $client->content()->get('node', 'article', 'article-1')->state());
+        self::assertSame('published', $client->content()->get('node', 'article', 'article-1')->resource->state());
 
         // Revisions recorded for create + update + transition
         $revisions = $client->content()->revisions('node', 'article', 'article-1');
@@ -436,7 +463,7 @@ final class FakePhrameClientTest extends TestCase
         self::assertTrue($dryDelete->dryRun);
         self::assertNotNull($dryDelete->resource);
         self::assertFalse($dryDelete->meta['deleted']);
-        self::assertSame('article-1', $client->content()->get('node', 'article', 'article-1')->id);
+        self::assertSame('article-1', $client->content()->get('node', 'article', 'article-1')->resource->id);
 
         // Live delete removes resource
         $deleted = $client->content()->delete('node', 'article', 'article-1', idempotencyKey: 'key-delete-1');

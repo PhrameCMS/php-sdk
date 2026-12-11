@@ -20,6 +20,7 @@ use PhrameCms\Sdk\Model\ConfigDocument;
 use PhrameCms\Sdk\Model\ConfigSummary;
 use PhrameCms\Sdk\Model\MutationResult;
 use PhrameCms\Sdk\Model\ResourceCollection;
+use PhrameCms\Sdk\Model\ResourceDocument;
 use PhrameCms\Sdk\Model\ResourceObject;
 use PhrameCms\Sdk\Model\RevisionRecord;
 use PhrameCms\Sdk\PhrameClient;
@@ -160,8 +161,10 @@ final class ApiPayloadContractTest extends TestCase
         );
 
         $client = $this->createClient($stub);
-        $resource = $client->content()->get('node', 'article', 'art_03', ContentQuery::create()->include('author'));
+        $document = $client->content()->get('node', 'article', 'art_03', ContentQuery::create()->include('author'));
 
+        self::assertInstanceOf(ResourceDocument::class, $document);
+        $resource = $document->resource;
         self::assertSame('node--article', $resource->type);
         self::assertSame('art_03', $resource->id);
         self::assertSame('Headless PHP with PhrameCMS', $resource->string('title'));
@@ -175,6 +178,17 @@ final class ApiPayloadContractTest extends TestCase
         ], $resource->relationships);
         self::assertSame('rev_03_b', $resource->meta['revisionId']);
         self::assertSame('Headless PHP with PhrameCMS', $resource->meta['displayLabel']);
+
+        self::assertCount(1, $document->included);
+        $author = $document->findIncluded('profile--author', 'auth_01');
+        self::assertNotNull($author);
+        self::assertSame('Ada Lovelace', $author->string('display_name'));
+        self::assertSame('Principal systems architect.', $author->string('bio'));
+        self::assertSame('rev_auth_01', $author->meta['revisionId']);
+        self::assertNull($document->findIncluded('profile--author', 'missing'));
+
+        self::assertSame(['self' => '/api/v1/content/node/article/art_03'], $document->links);
+        self::assertSame([], $document->meta);
 
         $request = $stub->lastRequest();
         self::assertSame('GET', $request->getMethod());
