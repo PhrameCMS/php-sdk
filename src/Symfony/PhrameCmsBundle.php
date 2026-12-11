@@ -20,6 +20,7 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
@@ -97,7 +98,7 @@ final class PhrameCmsBundle extends AbstractBundle
 
                 return 'phrame_cms.psr18_client';
             }
-        });
+        }, PassConfig::TYPE_BEFORE_OPTIMIZATION, -1100);
     }
 
     public function configure(DefinitionConfigurator $definition): void

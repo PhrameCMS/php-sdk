@@ -20,6 +20,7 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpClient\Psr18Client;
 
 final class PhrameCmsBundleTest extends TestCase
 {
@@ -135,6 +136,9 @@ final class PhrameCmsBundleTest extends TestCase
             $consumer = $kernel->getContainer()->get(AutowiredSdkConsumer::class);
             self::assertInstanceOf(AutowiredSdkConsumer::class, $consumer);
             self::assertSame('https://cms.example.test', $consumer->config->baseUri);
+
+            $httpClientProp = new ReflectionProperty($consumer->transport, 'httpClient');
+            self::assertInstanceOf(Psr18Client::class, $httpClientProp->getValue($consumer->transport));
 
             $kernel->shutdown();
         }
