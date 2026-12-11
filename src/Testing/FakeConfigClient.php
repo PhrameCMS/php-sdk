@@ -179,7 +179,6 @@ final class FakeConfigClient implements ConfigClientInterface
     public function diff(
         ?string $prefix = null,
         ?string $snapshotId = null,
-        ?string $directory = null,
     ): ConfigDiff {
         $allNames = array_values(array_unique([
             ...array_keys($this->baseline),
