@@ -157,7 +157,7 @@ final readonly class ContentClient implements ContentClientInterface
         ?string $idempotencyKey = null,
     ): MutationResult {
         $type = $this->resourceType($entityType, $bundle);
-        $trimmedId = $this->requireNonEmpty($id, 'Entity ID');
+        $trimmedId = PathSegment::validate($id, 'Entity ID', trim: true);
         $path = $this->itemPath($entityType, $bundle, $trimmedId);
 
         $body = [
@@ -239,7 +239,7 @@ final readonly class ContentClient implements ContentClientInterface
         ?string $idempotencyKey = null,
     ): MutationResult {
         $type = $this->resourceType($entityType, $bundle);
-        $trimmedId = $this->requireNonEmpty($id, 'Entity ID');
+        $trimmedId = PathSegment::validate($id, 'Entity ID', trim: true);
         $trimmedState = $this->requireNonEmpty($targetState, 'Target state');
         $path = $this->itemPath($entityType, $bundle, $trimmedId) . '/transitions';
 
@@ -271,8 +271,8 @@ final readonly class ContentClient implements ContentClientInterface
     {
         return sprintf(
             '%s--%s',
-            $this->requireNonEmpty($entityType, 'Entity type'),
-            $this->requireNonEmpty($bundle, 'Bundle'),
+            PathSegment::validate($entityType, 'Entity type', trim: true),
+            PathSegment::validate($bundle, 'Bundle', trim: true),
         );
     }
 
@@ -280,8 +280,8 @@ final readonly class ContentClient implements ContentClientInterface
     {
         return sprintf(
             '/api/v1/content/%s/%s',
-            rawurlencode($this->requireNonEmpty($entityType, 'Entity type')),
-            rawurlencode($this->requireNonEmpty($bundle, 'Bundle')),
+            PathSegment::encode($entityType, 'Entity type', trim: true),
+            PathSegment::encode($bundle, 'Bundle', trim: true),
         );
     }
 
@@ -290,7 +290,7 @@ final readonly class ContentClient implements ContentClientInterface
         return sprintf(
             '%s/%s',
             $this->collectionPath($entityType, $bundle),
-            rawurlencode($this->requireNonEmpty($id, 'Entity ID')),
+            PathSegment::encode($id, 'Entity ID', trim: true),
         );
     }
 

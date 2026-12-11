@@ -49,8 +49,21 @@ final readonly class HttpTransport implements HttpTransportInterface
         $request = $this->requestFactory->createRequest(strtoupper($method), $uri)
             ->withHeader('User-Agent', $this->config->userAgent);
 
-        if ($accept !== null && $accept !== '') {
-            $request = $request->withHeader('Accept', $accept);
+        if ($accept !== null) {
+            $this->assertSingleLineHeader('Accept', $accept);
+            $trimmedAccept = trim($accept);
+            if ($trimmedAccept !== '') {
+                $request = $request->withHeader('Accept', $trimmedAccept);
+            }
+        }
+
+        $trimmedContentType = null;
+        if ($contentType !== null) {
+            $this->assertSingleLineHeader('Content-Type', $contentType);
+            $candidateContentType = trim($contentType);
+            if ($candidateContentType !== '') {
+                $trimmedContentType = $candidateContentType;
+            }
         }
 
         if ($this->config->token !== null) {
@@ -67,11 +80,22 @@ final readonly class HttpTransport implements HttpTransportInterface
 
         if ($idempotencyKey !== null && $idempotencyKey !== '') {
             $this->assertSingleLineHeader(self::IDEMPOTENCY_KEY_HEADER, $idempotencyKey);
-            $request = $request->withHeader(self::IDEMPOTENCY_KEY_HEADER, $idempotencyKey);
+            $trimmedIdempotencyKey = trim($idempotencyKey);
+            if ($trimmedIdempotencyKey === '') {
+                throw new TransportException(
+                    sprintf('Header "%s" must not be whitespace-only.', self::IDEMPOTENCY_KEY_HEADER),
+                );
+            }
+
+            $request = $request->withHeader(self::IDEMPOTENCY_KEY_HEADER, $trimmedIdempotencyKey);
         }
 
         foreach ($headers as $name => $value) {
             $this->assertSingleLineHeader($name, $value);
+            if (strtolower($name) === strtolower(self::CORRELATION_ID_HEADER) && trim($value) === '') {
+                continue;
+            }
+
             $request = $request->withHeader($name, $value);
         }
 
@@ -86,8 +110,8 @@ final readonly class HttpTransport implements HttpTransportInterface
                 );
             }
 
-            if ($contentType !== null && $contentType !== '') {
-                $request = $request->withHeader('Content-Type', $contentType);
+            if ($trimmedContentType !== null) {
+                $request = $request->withHeader('Content-Type', $trimmedContentType);
             }
 
             $request = $request->withBody($this->streamFactory->createStream($encoded));
@@ -244,15 +268,17 @@ final readonly class HttpTransport implements HttpTransportInterface
     private function extractHeaderValue(array $headers, string $target): ?string
     {
         $needle = strtolower($target);
+        $matched = null;
         foreach ($headers as $name => $value) {
             if (strtolower($name) === $needle) {
                 $trimmed = trim($value);
-
-                return $trimmed !== '' ? $trimmed : null;
+                if ($trimmed !== '') {
+                    $matched = $trimmed;
+                }
             }
         }
 
-        return null;
+        return $matched;
     }
 
     private function assertSingleLineHeader(string $name, string $value): void

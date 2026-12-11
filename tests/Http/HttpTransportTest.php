@@ -307,6 +307,138 @@ final class HttpTransportTest extends TestCase
         $transport->request('POST', '/api/v1/content/doc/guide', idempotencyKey: "key\r\nX-Inject: 1");
     }
 
+    public function testRejectsNewlineInAcceptHeader(): void
+    {
+        $stub = new StubPsr18Client();
+        $transport = $this->createTransport($stub, new ClientConfig('https://cms.example.test'));
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Header "Accept" contains invalid newline characters.');
+
+        $transport->request('GET', '/api/v1/content/doc/guide', accept: "application/json\r\nX-Inject: 1");
+    }
+
+    public function testRejectsNewlineInContentTypeHeader(): void
+    {
+        $stub = new StubPsr18Client();
+        $transport = $this->createTransport($stub, new ClientConfig('https://cms.example.test'));
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Header "Content-Type" contains invalid newline characters.');
+
+        $transport->request(
+            'POST',
+            '/api/v1/content/doc/guide',
+            body: ['data' => []],
+            contentType: "application/json\nX-Inject: 1",
+        );
+    }
+
+    public function testTrimsAndOmitsBlankAcceptAndContentTypeHeaders(): void
+    {
+        $stub = new StubPsr18Client();
+        $stub->queueJson(200, ['ok' => true]);
+        $stub->queueJson(200, ['ok' => true]);
+
+        $transport = $this->createTransport($stub, new ClientConfig('https://cms.example.test'));
+
+        $transport->request(
+            'POST',
+            '/api/v1/content/doc/guide',
+            body: ['data' => []],
+            accept: '  application/json  ',
+            contentType: '  application/vnd.api+json  ',
+        );
+
+        $first = $stub->requests()[0];
+        self::assertSame('application/json', $first->getHeaderLine('Accept'));
+        self::assertSame('application/vnd.api+json', $first->getHeaderLine('Content-Type'));
+
+        $transport->request(
+            'POST',
+            '/api/v1/content/doc/guide',
+            body: ['data' => []],
+            accept: '   ',
+            contentType: '   ',
+        );
+
+        $second = $stub->requests()[1];
+        self::assertFalse($second->hasHeader('Accept'));
+        self::assertFalse($second->hasHeader('Content-Type'));
+    }
+
+    public function testBlankCustomCorrelationIdDoesNotOverwriteProviderAndIsNotSent(): void
+    {
+        $stub = new StubPsr18Client();
+        $stub->queueResponse(204);
+        $stub->queueResponse(204);
+        $stub->queueResponse(204);
+
+        $withProvider = $this->createTransport($stub, new ClientConfig(
+            baseUri: 'https://cms.example.test',
+            correlationIdProvider: static fn(): string => 'provider-corr',
+        ));
+
+        $firstResponse = $withProvider->request(
+            method: 'DELETE',
+            path: '/api/v1/content/doc/guide/1',
+            headers: ['x-correlation-id' => '   '],
+        );
+
+        self::assertSame('provider-corr', $stub->requests()[0]->getHeaderLine('X-Correlation-Id'));
+        self::assertSame('provider-corr', $firstResponse->correlationId);
+
+        $mixedResponse = $withProvider->request(
+            method: 'DELETE',
+            path: '/api/v1/content/doc/guide/1',
+            headers: ['x-correlation-id' => 'explicit-corr', 'X-Correlation-Id' => '   '],
+        );
+
+        self::assertSame('explicit-corr', $stub->requests()[1]->getHeaderLine('X-Correlation-Id'));
+        self::assertSame('explicit-corr', $mixedResponse->correlationId);
+
+        $withoutProvider = $this->createTransport($stub, new ClientConfig('https://cms.example.test'));
+        $secondResponse = $withoutProvider->request(
+            method: 'DELETE',
+            path: '/api/v1/content/doc/guide/1',
+            headers: ['X-Correlation-Id' => ''],
+        );
+
+        self::assertFalse($stub->requests()[2]->hasHeader('X-Correlation-Id'));
+        self::assertNull($secondResponse->correlationId);
+    }
+
+    public function testRejectsNewlineInBlankCorrelationIdHeader(): void
+    {
+        $stub = new StubPsr18Client();
+        $transport = $this->createTransport($stub, new ClientConfig('https://cms.example.test'));
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('invalid newline characters');
+
+        $transport->request('GET', '/api/v1/content/doc/guide', headers: ['X-Correlation-Id' => "\r\n"]);
+    }
+
+    public function testTrimsIdempotencyKeyAndRejectsWhitespaceOnlyKey(): void
+    {
+        $stub = new StubPsr18Client();
+        $stub->queueJson(200, ['ok' => true]);
+        $stub->queueJson(200, ['ok' => true]);
+
+        $transport = $this->createTransport($stub, new ClientConfig('https://cms.example.test'));
+
+        $transport->request('POST', '/api/v1/content/doc/guide', idempotencyKey: '  idem-trimmed  ');
+        self::assertSame('idem-trimmed', $stub->requests()[0]->getHeaderLine('Idempotency-Key'));
+
+        $transport->request('POST', '/api/v1/content/doc/guide', idempotencyKey: '');
+        self::assertFalse($stub->requests()[1]->hasHeader('Idempotency-Key'));
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Header "Idempotency-Key" must not be whitespace-only.');
+
+        $transport->request('POST', '/api/v1/content/doc/guide', idempotencyKey: '   ');
+    }
+
     private function createTransport(StubPsr18Client $stub, ClientConfig $config): HttpTransport
     {
         $factory = new Psr17Factory();

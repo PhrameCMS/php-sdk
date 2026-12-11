@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace PhrameCms\Sdk\Client;
 
-use InvalidArgumentException;
 use PhrameCms\Sdk\Contract\HttpTransportInterface;
 use PhrameCms\Sdk\Contract\SchemaClientInterface;
 use PhrameCms\Sdk\Exception\TransportException;
@@ -90,11 +89,7 @@ final readonly class SchemaClient implements SchemaClientInterface
 
     private static function encodeSegment(string $value, string $parameter): string
     {
-        if (trim($value) === '') {
-            throw new InvalidArgumentException(sprintf('Parameter "%s" must not be empty.', $parameter));
-        }
-
-        return rawurlencode($value);
+        return PathSegment::encode($value, sprintf('Parameter "%s"', $parameter));
     }
 
     /**
