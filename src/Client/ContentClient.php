@@ -15,6 +15,7 @@ use PhrameCms\Sdk\Model\ResourceDocument;
 use PhrameCms\Sdk\Model\ResourceObject;
 use PhrameCms\Sdk\Model\RevisionRecord;
 use PhrameCms\Sdk\Query\ContentQuery;
+use stdClass;
 
 final readonly class ContentClient implements ContentClientInterface
 {
@@ -117,7 +118,7 @@ final readonly class ContentClient implements ContentClientInterface
 
         $data = [
             'type' => $type,
-            'attributes' => $attributes,
+            'attributes' => $attributes === [] ? new stdClass() : $attributes,
         ];
 
         if ($id !== null) {
@@ -160,7 +161,7 @@ final readonly class ContentClient implements ContentClientInterface
             'data' => [
                 'type' => $type,
                 'id' => $trimmedId,
-                'attributes' => $fields,
+                'attributes' => $fields === [] ? new stdClass() : $fields,
             ],
         ];
 

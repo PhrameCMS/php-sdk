@@ -277,6 +277,32 @@ final class ConfigClientTest extends TestCase
         );
     }
 
+    public function testSetWithEmptyDataSerializesAttributesAsJsonObject(): void
+    {
+        $stub = new StubPsr18Client();
+        $stub->queueJson(200, [
+            'data' => [
+                'type' => 'config',
+                'id' => 'site.empty',
+                'attributes' => [],
+            ],
+            'meta' => [
+                'changed' => true,
+                'dryRun' => false,
+                'snapshotId' => 'snap_empty',
+                'diff' => null,
+            ],
+        ]);
+
+        $client = $this->createClient($stub);
+        $client->set('site.empty', []);
+
+        self::assertSame(
+            '{"data":{"type":"config","id":"site.empty","attributes":{}}}',
+            (string) $stub->lastRequest()->getBody(),
+        );
+    }
+
     public function testDeleteSupportsDryRunReasonIdempotencyKeyAndLiveDeletion(): void
     {
         $stub = new StubPsr18Client();

@@ -238,7 +238,7 @@ final readonly class ContentQuery
         if ($this->filters !== []) {
             $encodedFilters = [];
             foreach ($this->filters as $field => $value) {
-                $encodedFilters[$field] = is_bool($value) ? ($value ? 'true' : 'false') : $value;
+                $encodedFilters[$field] = self::normalizeFilterValue($value);
             }
             $params['filter'] = $encodedFilters;
         }
@@ -271,5 +271,23 @@ final readonly class ContentQuery
         }
 
         return $params;
+    }
+
+    private static function normalizeFilterValue(mixed $value): mixed
+    {
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+
+        if (is_array($value)) {
+            $normalized = [];
+            foreach ($value as $key => $item) {
+                $normalized[$key] = self::normalizeFilterValue($item);
+            }
+
+            return $normalized;
+        }
+
+        return $value;
     }
 }

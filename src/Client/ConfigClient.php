@@ -11,6 +11,7 @@ use PhrameCms\Sdk\Model\ConfigDiff;
 use PhrameCms\Sdk\Model\ConfigDocument;
 use PhrameCms\Sdk\Model\ConfigMutationResult;
 use PhrameCms\Sdk\Model\ConfigSummary;
+use stdClass;
 
 final readonly class ConfigClient implements ConfigClientInterface
 {
@@ -61,7 +62,7 @@ final readonly class ConfigClient implements ConfigClientInterface
             'data' => [
                 'type' => 'config',
                 'id' => $name,
-                'attributes' => $data,
+                'attributes' => $data === [] ? new stdClass() : $data,
             ],
         ];
 
