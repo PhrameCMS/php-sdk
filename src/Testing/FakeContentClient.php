@@ -6,7 +6,10 @@ namespace PhrameCms\Sdk\Testing;
 
 use Closure;
 use Generator;
+use InvalidArgumentException;
+use PhrameCms\Sdk\Client\PathSegment;
 use PhrameCms\Sdk\Contract\ContentClientInterface;
+use PhrameCms\Sdk\Exception\ConflictException;
 use PhrameCms\Sdk\Exception\NotFoundException;
 use PhrameCms\Sdk\Model\MutationResult;
 use PhrameCms\Sdk\Model\PageLinks;
@@ -45,7 +48,9 @@ final class FakeContentClient implements ContentClientInterface
 
     public function list(string $entityType, string $bundle, ?ContentQuery $query = null): ResourceCollection
     {
-        $type = self::resourceType($entityType, $bundle);
+        $trimmedEntityType = PathSegment::validate($entityType, 'Entity type', trim: true);
+        $trimmedBundle = PathSegment::validate($bundle, 'Bundle', trim: true);
+        $type = self::resourceType($trimmedEntityType, $trimmedBundle);
         $matched = array_values($this->resources[$type] ?? []);
 
         if ($query !== null && $query->getFilters() !== []) {
@@ -95,7 +100,7 @@ final class FakeContentClient implements ContentClientInterface
                 limit: $effectiveLimit,
                 offset: $offset,
             ),
-            links: self::buildPageLinks($entityType, $bundle, $total, $effectiveLimit, $offset),
+            links: self::buildPageLinks($trimmedEntityType, $trimmedBundle, $total, $effectiveLimit, $offset),
         );
     }
 
@@ -127,7 +132,10 @@ final class FakeContentClient implements ContentClientInterface
 
     public function get(string $entityType, string $bundle, string $id, ?ContentQuery $query = null): ResourceDocument
     {
-        $resource = $this->requireResource($entityType, $bundle, $id);
+        $trimmedEntityType = PathSegment::validate($entityType, 'Entity type', trim: true);
+        $trimmedBundle = PathSegment::validate($bundle, 'Bundle', trim: true);
+        $trimmedId = PathSegment::validate($id, 'Entity ID', trim: true);
+        $resource = $this->requireResource($trimmedEntityType, $trimmedBundle, $trimmedId);
 
         $included = [];
         if ($query !== null && $query->getInclude() !== []) {
@@ -149,9 +157,9 @@ final class FakeContentClient implements ContentClientInterface
             links: [
                 'self' => sprintf(
                     '/api/v1/content/%s/%s/%s',
-                    rawurlencode($entityType),
-                    rawurlencode($bundle),
-                    rawurlencode($id),
+                    rawurlencode($trimmedEntityType),
+                    rawurlencode($trimmedBundle),
+                    rawurlencode($trimmedId),
                 ),
             ],
         );
@@ -188,8 +196,21 @@ final class FakeContentClient implements ContentClientInterface
         bool $dryRun = false,
         ?string $idempotencyKey = null,
     ): MutationResult {
-        $type = self::resourceType($entityType, $bundle);
-        $resourceId = $id ?? sprintf('%s-%d', $bundle, $dryRun ? $this->idSequence + 1 : ++$this->idSequence);
+        $trimmedEntityType = PathSegment::validate($entityType, 'Entity type', trim: true);
+        $trimmedBundle = PathSegment::validate($bundle, 'Bundle', trim: true);
+        $type = self::resourceType($trimmedEntityType, $trimmedBundle);
+
+        if ($id !== null && isset($this->resources[$type][$id])) {
+            throw new ConflictException(
+                ProblemDetails::fallback(
+                    status: 409,
+                    detail: sprintf('Entity "%s" already exists.', $id),
+                ),
+                409,
+            );
+        }
+
+        $resourceId = $id ?? sprintf('%s-%d', $trimmedBundle, $dryRun ? $this->idSequence + 1 : ++$this->idSequence);
 
         $attributes = $fields;
         if ($state !== null) {
@@ -207,11 +228,18 @@ final class FakeContentClient implements ContentClientInterface
 
         if (!$dryRun) {
             $this->resources[$type][$resourceId] = $resource;
-            $this->appendRevision($entityType, $bundle, $resourceId, $resolvedState, $attributes, $logMessage ?? '');
+            $this->appendRevision(
+                $trimmedEntityType,
+                $trimmedBundle,
+                $resourceId,
+                $resolvedState,
+                $attributes,
+                $logMessage ?? '',
+            );
             $this->recordMutation([
                 'operation' => 'content.create',
-                'entityType' => $entityType,
-                'bundle' => $bundle,
+                'entityType' => $trimmedEntityType,
+                'bundle' => $trimmedBundle,
                 'id' => $resourceId,
                 'fields' => $fields,
                 'state' => $resolvedState,
@@ -240,8 +268,11 @@ final class FakeContentClient implements ContentClientInterface
         bool $dryRun = false,
         ?string $idempotencyKey = null,
     ): MutationResult {
-        $existing = $this->requireResource($entityType, $bundle, $id);
-        $type = self::resourceType($entityType, $bundle);
+        $trimmedEntityType = PathSegment::validate($entityType, 'Entity type', trim: true);
+        $trimmedBundle = PathSegment::validate($bundle, 'Bundle', trim: true);
+        $trimmedId = PathSegment::validate($id, 'Entity ID', trim: true);
+        $existing = $this->requireResource($trimmedEntityType, $trimmedBundle, $trimmedId);
+        $type = self::resourceType($trimmedEntityType, $trimmedBundle);
         $updatedAttributes = array_merge($existing->attributes, $fields);
 
         $updated = new ResourceObject(
@@ -253,20 +284,20 @@ final class FakeContentClient implements ContentClientInterface
         );
 
         if (!$dryRun) {
-            $this->resources[$type][$id] = $updated;
+            $this->resources[$type][$trimmedId] = $updated;
             $this->appendRevision(
-                $entityType,
-                $bundle,
-                $id,
+                $trimmedEntityType,
+                $trimmedBundle,
+                $trimmedId,
                 $updated->state() ?? 'draft',
                 $updatedAttributes,
                 $logMessage ?? '',
             );
             $this->recordMutation([
                 'operation' => 'content.update',
-                'entityType' => $entityType,
-                'bundle' => $bundle,
-                'id' => $id,
+                'entityType' => $trimmedEntityType,
+                'bundle' => $trimmedBundle,
+                'id' => $trimmedId,
                 'fields' => $fields,
                 'logMessage' => $logMessage,
                 'idempotencyKey' => $idempotencyKey,
@@ -291,22 +322,25 @@ final class FakeContentClient implements ContentClientInterface
         bool $dryRun = false,
         ?string $idempotencyKey = null,
     ): MutationResult {
-        $existing = $this->requireResource($entityType, $bundle, $id);
-        $type = self::resourceType($entityType, $bundle);
+        $trimmedEntityType = PathSegment::validate($entityType, 'Entity type', trim: true);
+        $trimmedBundle = PathSegment::validate($bundle, 'Bundle', trim: true);
+        $trimmedId = PathSegment::validate($id, 'Entity ID', trim: true);
+        $existing = $this->requireResource($trimmedEntityType, $trimmedBundle, $trimmedId);
+        $type = self::resourceType($trimmedEntityType, $trimmedBundle);
 
         if (!$dryRun) {
-            unset($this->resources[$type][$id]);
+            unset($this->resources[$type][$trimmedId], $this->revisions[$type][$trimmedId]);
             $this->recordMutation([
                 'operation' => 'content.delete',
-                'entityType' => $entityType,
-                'bundle' => $bundle,
-                'id' => $id,
+                'entityType' => $trimmedEntityType,
+                'bundle' => $trimmedBundle,
+                'id' => $trimmedId,
                 'idempotencyKey' => $idempotencyKey,
             ]);
         }
 
         return new MutationResult(
-            resource: $dryRun ? $existing : null,
+            resource: null,
             dryRun: $dryRun,
             diff: [
                 'before' => $existing->attributes,
@@ -324,12 +358,15 @@ final class FakeContentClient implements ContentClientInterface
      */
     public function revisions(string $entityType, string $bundle, string $id): array
     {
-        $type = self::resourceType($entityType, $bundle);
-        if (!isset($this->resources[$type][$id]) && !isset($this->revisions[$type][$id])) {
-            throw self::notFound($entityType, $bundle, $id);
+        $trimmedEntityType = PathSegment::validate($entityType, 'Entity type', trim: true);
+        $trimmedBundle = PathSegment::validate($bundle, 'Bundle', trim: true);
+        $trimmedId = PathSegment::validate($id, 'Entity ID', trim: true);
+        $type = self::resourceType($trimmedEntityType, $trimmedBundle);
+        if (!isset($this->resources[$type][$trimmedId])) {
+            throw self::notFound($trimmedEntityType, $trimmedBundle, $trimmedId);
         }
 
-        return $this->revisions[$type][$id] ?? [];
+        return array_reverse($this->revisions[$type][$trimmedId] ?? []);
     }
 
     public function transition(
@@ -341,12 +378,20 @@ final class FakeContentClient implements ContentClientInterface
         bool $dryRun = false,
         ?string $idempotencyKey = null,
     ): MutationResult {
-        $existing = $this->requireResource($entityType, $bundle, $id);
-        $type = self::resourceType($entityType, $bundle);
+        $trimmedEntityType = PathSegment::validate($entityType, 'Entity type', trim: true);
+        $trimmedBundle = PathSegment::validate($bundle, 'Bundle', trim: true);
+        $trimmedId = PathSegment::validate($id, 'Entity ID', trim: true);
+        $trimmedState = trim($targetState);
+        if ($trimmedState === '') {
+            throw new InvalidArgumentException('Target state must not be empty.');
+        }
+
+        $existing = $this->requireResource($trimmedEntityType, $trimmedBundle, $trimmedId);
+        $type = self::resourceType($trimmedEntityType, $trimmedBundle);
         $previousState = $existing->state();
 
         $updatedAttributes = $existing->attributes;
-        $updatedAttributes['state'] = $targetState;
+        $updatedAttributes['state'] = $trimmedState;
 
         $updated = new ResourceObject(
             type: $existing->type,
@@ -357,14 +402,21 @@ final class FakeContentClient implements ContentClientInterface
         );
 
         if (!$dryRun) {
-            $this->resources[$type][$id] = $updated;
-            $this->appendRevision($entityType, $bundle, $id, $targetState, $updatedAttributes, $logMessage ?? '');
+            $this->resources[$type][$trimmedId] = $updated;
+            $this->appendRevision(
+                $trimmedEntityType,
+                $trimmedBundle,
+                $trimmedId,
+                $trimmedState,
+                $updatedAttributes,
+                $logMessage ?? '',
+            );
             $this->recordMutation([
                 'operation' => 'content.transition',
-                'entityType' => $entityType,
-                'bundle' => $bundle,
-                'id' => $id,
-                'targetState' => $targetState,
+                'entityType' => $trimmedEntityType,
+                'bundle' => $trimmedBundle,
+                'id' => $trimmedId,
+                'targetState' => $trimmedState,
                 'logMessage' => $logMessage,
                 'idempotencyKey' => $idempotencyKey,
             ]);
@@ -376,7 +428,7 @@ final class FakeContentClient implements ContentClientInterface
             diff: [
                 'state' => [
                     'before' => $previousState,
-                    'after' => $targetState,
+                    'after' => $trimmedState,
                 ],
             ],
             meta: ['dryRun' => $dryRun],

@@ -7,6 +7,7 @@ namespace PhrameCms\Sdk\Tests\Testing;
 use InvalidArgumentException;
 use PhrameCms\Sdk\ClientConfig;
 use PhrameCms\Sdk\Contract\HttpTransportInterface;
+use PhrameCms\Sdk\Exception\ConflictException;
 use PhrameCms\Sdk\Exception\NotFoundException;
 use PhrameCms\Sdk\Exception\TransportException;
 use PhrameCms\Sdk\Http\ResponseData;
@@ -16,6 +17,7 @@ use PhrameCms\Sdk\Model\ResourceObject;
 use PhrameCms\Sdk\Query\ContentQuery;
 use PhrameCms\Sdk\Testing\FakeConfigClient;
 use PhrameCms\Sdk\Testing\FakePhrameClient;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionParameter;
@@ -446,31 +448,38 @@ final class FakePhrameClientTest extends TestCase
         self::assertSame('published', $transitioned->resource?->state());
         self::assertSame('published', $client->content()->get('node', 'article', 'article-1')->resource->state());
 
-        // Revisions recorded for create + update + transition
+        // Revisions recorded for create + update + transition (newest-first)
         $revisions = $client->content()->revisions('node', 'article', 'article-1');
         self::assertCount(3, $revisions);
-        self::assertSame('rev-1', $revisions[0]->revisionId);
-        self::assertSame('draft', $revisions[0]->state);
-        self::assertSame('Initial draft', $revisions[0]->logMessage);
+        self::assertSame('rev-3', $revisions[0]->revisionId);
+        self::assertSame('published', $revisions[0]->state);
+        self::assertSame('Publish article', $revisions[0]->logMessage);
         self::assertSame('rev-2', $revisions[1]->revisionId);
         self::assertSame('Refined headline', $revisions[1]->logMessage);
-        self::assertSame('rev-3', $revisions[2]->revisionId);
-        self::assertSame('published', $revisions[2]->state);
-        self::assertSame('Publish article', $revisions[2]->logMessage);
+        self::assertSame('rev-1', $revisions[2]->revisionId);
+        self::assertSame('draft', $revisions[2]->state);
+        self::assertSame('Initial draft', $revisions[2]->logMessage);
 
-        // Dry-run delete preserves resource
+        // Dry-run delete preserves resource and returns resource: null (matching live api)
         $dryDelete = $client->content()->delete('node', 'article', 'article-1', dryRun: true);
         self::assertTrue($dryDelete->dryRun);
-        self::assertNotNull($dryDelete->resource);
+        self::assertNull($dryDelete->resource);
         self::assertFalse($dryDelete->meta['deleted']);
         self::assertSame('article-1', $client->content()->get('node', 'article', 'article-1')->resource->id);
 
-        // Live delete removes resource
+        // Live delete removes resource and clears revisions
         $deleted = $client->content()->delete('node', 'article', 'article-1', idempotencyKey: 'key-delete-1');
         self::assertFalse($deleted->dryRun);
         self::assertNull($deleted->resource);
         self::assertTrue($deleted->meta['deleted']);
         self::assertSame([], $client->content()->list('node', 'article')->items);
+
+        try {
+            $client->content()->revisions('node', 'article', 'article-1');
+            self::fail('Expected NotFoundException for revisions after delete.');
+        } catch (NotFoundException $e) {
+            self::assertSame(404, $e->statusCode());
+        }
 
         // Recorded mutations inspect and clear
         /** @var list<array<string, mixed>> $mutations */
@@ -574,16 +583,22 @@ final class FakePhrameClientTest extends TestCase
         self::assertNotNull($created->diff);
         self::assertCount(1, $created->diff->created);
 
-        // Dry-run delete preserves config
+        // Dry-run delete preserves config and reports changed: false, deleted: false
         $dryDelete = $client->configs()->delete('site.theme', dryRun: true);
         self::assertTrue($dryDelete->dryRun);
-        self::assertTrue($dryDelete->deleted);
+        self::assertFalse($dryDelete->changed);
+        self::assertFalse($dryDelete->deleted);
+        self::assertFalse($dryDelete->meta['changed']);
+        self::assertFalse($dryDelete->meta['deleted']);
         self::assertSame(['active' => 'default'], $client->configs()->get('site.theme')->data);
 
-        // Live delete removes config
+        // Live delete removes config and reports changed: true, deleted: true
         $deleted = $client->configs()->delete('site.theme', reason: 'Cleanup', idempotencyKey: 'cfg-del-1');
         self::assertFalse($deleted->dryRun);
+        self::assertTrue($deleted->changed);
         self::assertTrue($deleted->deleted);
+        self::assertTrue($deleted->meta['changed']);
+        self::assertTrue($deleted->meta['deleted']);
 
         // Diff captures created, updated, deleted and respects prefix
         $diff = $client->configs()->diff();
@@ -657,5 +672,111 @@ final class FakePhrameClientTest extends TestCase
 
         $this->expectException(NotFoundException::class);
         $client->schemas()->bundle('node', 'missing');
+    }
+
+    public function testCreateWithDuplicateExplicitIdThrowsConflictException(): void
+    {
+        $client = (new FakePhrameClient())->withResource(
+            new ResourceObject('node--article', 'art_dup', ['title' => 'Original']),
+        );
+
+        try {
+            $client->content()->create('node', 'article', ['title' => 'Overwrite'], id: 'art_dup');
+            self::fail('Expected ConflictException on live duplicate ID create.');
+        } catch (ConflictException $e) {
+            self::assertSame(409, $e->statusCode());
+            self::assertStringContainsString('art_dup', $e->getMessage());
+        }
+
+        try {
+            $client->content()->create('node', 'article', ['title' => 'Dry Overwrite'], id: 'art_dup', dryRun: true);
+            self::fail('Expected ConflictException on dry-run duplicate ID create.');
+        } catch (ConflictException $e) {
+            self::assertSame(409, $e->statusCode());
+        }
+
+        self::assertSame('Original', $client->content()->get('node', 'article', 'art_dup')->resource->string('title'));
+        self::assertSame([], $client->recordedMutations());
+    }
+
+    #[DataProvider('invalidSegmentProvider')]
+    public function testFakeClientsRejectEmptyAndDotSegments(string $badSegment): void
+    {
+        $client = new FakePhrameClient();
+
+        $calls = [
+            'content.list entityType' => static fn(): mixed => $client->content()->list($badSegment, 'article'),
+            'content.list bundle' => static fn(): mixed => $client->content()->list('node', $badSegment),
+            'content.iterateAll entityType' => static fn(): mixed => iterator_to_array($client->content()->iterateAll($badSegment, 'article')),
+            'content.iterateAll bundle' => static fn(): mixed => iterator_to_array($client->content()->iterateAll('node', $badSegment)),
+            'content.get entityType' => static fn(): mixed => $client->content()->get($badSegment, 'article', 'a1'),
+            'content.get bundle' => static fn(): mixed => $client->content()->get('node', $badSegment, 'a1'),
+            'content.get id' => static fn(): mixed => $client->content()->get('node', 'article', $badSegment),
+            'content.findOneBy entityType' => static fn(): mixed => $client->content()->findOneBy($badSegment, 'article', ['slug' => 'x']),
+            'content.findOneBy bundle' => static fn(): mixed => $client->content()->findOneBy('node', $badSegment, ['slug' => 'x']),
+            'content.create entityType' => static fn(): mixed => $client->content()->create($badSegment, 'article', ['title' => 'A']),
+            'content.create bundle' => static fn(): mixed => $client->content()->create('node', $badSegment, ['title' => 'A']),
+            'content.update entityType' => static fn(): mixed => $client->content()->update($badSegment, 'article', 'a1', ['title' => 'A']),
+            'content.update bundle' => static fn(): mixed => $client->content()->update('node', $badSegment, 'a1', ['title' => 'A']),
+            'content.update id' => static fn(): mixed => $client->content()->update('node', 'article', $badSegment, ['title' => 'A']),
+            'content.delete entityType' => static fn(): mixed => $client->content()->delete($badSegment, 'article', 'a1'),
+            'content.delete bundle' => static fn(): mixed => $client->content()->delete('node', $badSegment, 'a1'),
+            'content.delete id' => static fn(): mixed => $client->content()->delete('node', 'article', $badSegment),
+            'content.revisions entityType' => static fn(): mixed => $client->content()->revisions($badSegment, 'article', 'a1'),
+            'content.revisions bundle' => static fn(): mixed => $client->content()->revisions('node', $badSegment, 'a1'),
+            'content.revisions id' => static fn(): mixed => $client->content()->revisions('node', 'article', $badSegment),
+            'content.transition entityType' => static fn(): mixed => $client->content()->transition($badSegment, 'article', 'a1', 'published'),
+            'content.transition bundle' => static fn(): mixed => $client->content()->transition('node', $badSegment, 'a1', 'published'),
+            'content.transition id' => static fn(): mixed => $client->content()->transition('node', 'article', $badSegment, 'published'),
+            'config.get' => static fn(): mixed => $client->configs()->get($badSegment),
+            'config.set' => static fn(): mixed => $client->configs()->set($badSegment, ['k' => 'v']),
+            'config.delete' => static fn(): mixed => $client->configs()->delete($badSegment),
+            'schema.entityType' => static fn(): mixed => $client->schemas()->entityType($badSegment),
+            'schema.bundle entityType' => static fn(): mixed => $client->schemas()->bundle($badSegment, 'article'),
+            'schema.bundle bundle' => static fn(): mixed => $client->schemas()->bundle('node', $badSegment),
+        ];
+
+        foreach ($calls as $label => $call) {
+            try {
+                $call();
+                self::fail(sprintf('Expected InvalidArgumentException for %s with segment %s.', $label, $badSegment));
+            } catch (InvalidArgumentException $e) {
+                self::assertNotSame('', $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function invalidSegmentProvider(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'whitespace' => ['   '];
+        yield 'single dot' => ['.'];
+        yield 'double dot' => ['..'];
+        yield 'padded single dot' => [' . '];
+        yield 'padded double dot' => [' .. '];
+    }
+
+    public function testFakeContentTrimsSegmentsAndValidatesTargetStateSeparately(): void
+    {
+        $client = new FakePhrameClient();
+        $created = $client->content()->create(' node ', ' article ', ['title' => 'Trimmed'], id: 'a1');
+        self::assertSame('node--article', $created->resource?->type);
+
+        $doc = $client->content()->get(' node ', ' article ', ' a1 ');
+        self::assertSame('a1', $doc->resource->id);
+        self::assertSame('/api/v1/content/node/article/a1', $doc->links['self']);
+
+        $client->content()->update(' node ', ' article ', ' a1 ', ['title' => 'Trimmed V2']);
+        self::assertSame('Trimmed V2', $client->content()->get('node', 'article', 'a1')->resource->string('title'));
+
+        $transitioned = $client->content()->transition(' node ', ' article ', ' a1 ', '..');
+        self::assertSame('..', $transitioned->resource?->state());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Target state must not be empty.');
+        $client->content()->transition('node', 'article', 'a1', '   ');
     }
 }

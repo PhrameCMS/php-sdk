@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhrameCms\Sdk\Testing;
 
+use PhrameCms\Sdk\Client\PathSegment;
 use PhrameCms\Sdk\Contract\SchemaClientInterface;
 use PhrameCms\Sdk\Exception\NotFoundException;
 use PhrameCms\Sdk\Model\BundleSchema;
@@ -51,6 +52,8 @@ final class FakeSchemaClient implements SchemaClientInterface
      */
     public function entityType(string $entityType): array
     {
+        PathSegment::validate($entityType, 'Parameter "entityType"');
+
         return array_values(array_filter(
             $this->schemas,
             static fn(BundleSchema $schema): bool => $schema->entityType === $entityType,
@@ -59,6 +62,9 @@ final class FakeSchemaClient implements SchemaClientInterface
 
     public function bundle(string $entityType, string $bundle): BundleSchema
     {
+        PathSegment::validate($entityType, 'Parameter "entityType"');
+        PathSegment::validate($bundle, 'Parameter "bundle"');
+
         $key = self::schemaKey($entityType, $bundle);
         if (!isset($this->schemas[$key])) {
             throw new NotFoundException(
