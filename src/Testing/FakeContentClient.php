@@ -12,6 +12,7 @@ use PhrameCms\Sdk\Model\MutationResult;
 use PhrameCms\Sdk\Model\PageLinks;
 use PhrameCms\Sdk\Model\PageMeta;
 use PhrameCms\Sdk\Model\ResourceCollection;
+use PhrameCms\Sdk\Model\ResourceDocument;
 use PhrameCms\Sdk\Model\ResourceObject;
 use PhrameCms\Sdk\Model\RevisionRecord;
 use PhrameCms\Sdk\Problem\ProblemDetails;
@@ -124,14 +125,36 @@ final class FakeContentClient implements ContentClientInterface
         }
     }
 
-    public function get(string $entityType, string $bundle, string $id, ?ContentQuery $query = null): ResourceObject
+    public function get(string $entityType, string $bundle, string $id, ?ContentQuery $query = null): ResourceDocument
     {
         $resource = $this->requireResource($entityType, $bundle, $id);
-        $sparseFields = $query?->getSparseFields() ?? [];
 
-        return $sparseFields !== []
-            ? self::applySparseFields($resource, $sparseFields)
-            : $resource;
+        $included = [];
+        if ($query !== null && $query->getInclude() !== []) {
+            $included = $this->resolveIncluded([$resource], $query->getInclude());
+        }
+
+        $sparseFields = $query?->getSparseFields() ?? [];
+        if ($sparseFields !== []) {
+            $resource = self::applySparseFields($resource, $sparseFields);
+            $included = array_map(
+                static fn(ResourceObject $item): ResourceObject => self::applySparseFields($item, $sparseFields),
+                $included,
+            );
+        }
+
+        return new ResourceDocument(
+            resource: $resource,
+            included: $included,
+            links: [
+                'self' => sprintf(
+                    '/api/v1/content/%s/%s/%s',
+                    rawurlencode($entityType),
+                    rawurlencode($bundle),
+                    rawurlencode($id),
+                ),
+            ],
+        );
     }
 
     /**

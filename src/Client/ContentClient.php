@@ -11,6 +11,7 @@ use PhrameCms\Sdk\Contract\HttpTransportInterface;
 use PhrameCms\Sdk\Exception\TransportException;
 use PhrameCms\Sdk\Model\MutationResult;
 use PhrameCms\Sdk\Model\ResourceCollection;
+use PhrameCms\Sdk\Model\ResourceDocument;
 use PhrameCms\Sdk\Model\ResourceObject;
 use PhrameCms\Sdk\Model\RevisionRecord;
 use PhrameCms\Sdk\Query\ContentQuery;
@@ -63,7 +64,7 @@ final readonly class ContentClient implements ContentClientInterface
         }
     }
 
-    public function get(string $entityType, string $bundle, string $id, ?ContentQuery $query = null): ResourceObject
+    public function get(string $entityType, string $bundle, string $id, ?ContentQuery $query = null): ResourceDocument
     {
         $path = $this->itemPath($entityType, $bundle, $id);
         $response = $this->transport->request(
@@ -72,12 +73,7 @@ final readonly class ContentClient implements ContentClientInterface
             query: $query !== null ? $query->toQueryParams() : [],
         );
 
-        $data = $response->body['data'] ?? null;
-        if (!is_array($data) || array_is_list($data)) {
-            throw new TransportException('JSON:API single-resource document requires an object "data" member.');
-        }
-
-        return ResourceObject::fromArray($data);
+        return ResourceDocument::fromDocument($response->body);
     }
 
     /**

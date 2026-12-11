@@ -10,6 +10,7 @@ use PhrameCms\Sdk\Client\ContentClient;
 use PhrameCms\Sdk\ClientConfig;
 use PhrameCms\Sdk\Exception\TransportException;
 use PhrameCms\Sdk\Http\HttpTransport;
+use PhrameCms\Sdk\Model\ResourceDocument;
 use PhrameCms\Sdk\Query\ContentQuery;
 use PhrameCms\Sdk\Tests\Support\StubPsr18Client;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -210,17 +211,35 @@ final class ContentClientTest extends TestCase
                 'attributes' => ['title' => 'Hello', 'state' => 'draft'],
                 'meta' => ['revisionId' => 'rev_1'],
             ],
+            'included' => [
+                [
+                    'type' => 'profile--author',
+                    'id' => 'auth_1',
+                    'attributes' => ['display_name' => 'Alice'],
+                ],
+            ],
+            'links' => [
+                'self' => '/api/v1/content/node/article/art_1',
+            ],
+            'meta' => [
+                'source' => 'live',
+            ],
         ]);
 
         $client = $this->createClient($stub);
-        $resource = $client->get('node', 'article', 'art_1', ContentQuery::create()->include('author'));
+        $document = $client->get('node', 'article', 'art_1', ContentQuery::create()->include('author'));
 
         $request = $stub->lastRequest();
         self::assertSame('GET', $request->getMethod());
         self::assertSame('/api/v1/content/node/article/art_1', $request->getUri()->getPath());
         self::assertSame('include=author', $request->getUri()->getQuery());
-        self::assertSame('art_1', $resource->id);
-        self::assertSame('Hello', $resource->string('title'));
+        self::assertInstanceOf(ResourceDocument::class, $document);
+        self::assertSame('art_1', $document->resource->id);
+        self::assertSame('Hello', $document->resource->string('title'));
+        self::assertCount(1, $document->included);
+        self::assertSame('Alice', $document->findIncluded('profile--author', 'auth_1')?->string('display_name'));
+        self::assertSame(['self' => '/api/v1/content/node/article/art_1'], $document->links);
+        self::assertSame(['source' => 'live'], $document->meta);
     }
 
     public function testGetThrowsTransportExceptionOnInvalidDataShape(): void

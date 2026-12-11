@@ -290,15 +290,22 @@ declare(strict_types=1);
 
 use PhrameCms\Sdk\Query\ContentQuery;
 
-// Fetch a single entity by ID
-$article = $client->content()->get(
+// Fetch a single entity document by ID (returns ResourceDocument with resource, included, links, meta)
+$document = $client->content()->get(
     entityType: 'node',
     bundle: 'article',
     id: 'art_03',
     query: ContentQuery::create()->include('author'),
 );
 
-// Find the first matching entity by filter map (returns ?ResourceObject)
+$article = $document->resource;
+$authorPointer = $article->relationships['author']['data'] ?? null;
+$author = is_array($authorPointer)
+    ? $document->findIncluded((string) $authorPointer['type'], (string) $authorPointer['id'])
+    : null;
+$selfLink = $document->links['self'] ?? null;
+
+// Find the first matching entity by filter map (returns ?ResourceObject; does not expose `included`/`links` — use `list()` or `get()` when needed)
 $bySlug = $client->content()->findOneBy(
     entityType: 'node',
     bundle: 'article',
