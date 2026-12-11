@@ -10,9 +10,9 @@
         "psr/http-message": "^2.0"
     },
     "suggest": {
-        "nyholm/psr7": "Lightweight PSR-7/PSR-17 HTTP message and factory implementation",
+        "nyholm/psr7": "Lightweight PSR-7/PSR-17 HTTP message and factory implementation (required by Symfony Psr18Client unless php-http/discovery + a PSR-17 factory is installed)",
         "symfony/framework-bundle": "For optional Symfony integration via PhrameCmsBundle",
-        "symfony/http-client": "PSR-18 HTTP client implementation"
+        "symfony/http-client": "PSR-18 HTTP client implementation (default for PhrameCmsBundle; pair with nyholm/psr7 or php-http/discovery + PSR-17 factories)"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.95",
