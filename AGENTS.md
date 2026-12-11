@@ -24,4 +24,4 @@
   ```bash
   composer validate --strict --no-check-publish && composer check
   ```
-  `composer check` runs `@lint`, `@stan` (PHPStan level `max` + `spaze/phpstan-disallowed-calls`), `@cs:check` (`@PER-CS` + strict rules), and `@test` (PHPUnit). CI additionally runs Gitleaks, `composer audit`, and Infection mutation testing (min MSI 70%).
+  `composer check` runs `@lint`, `@stan` (PHPStan level `max` + `spaze/phpstan-disallowed-calls`), `@cs:check` (`@PER-CS` + strict rules), and `@test` (PHPUnit). CI additionally runs Gitleaks, `composer audit`, and Infection mutation testing (min MSI 80%).

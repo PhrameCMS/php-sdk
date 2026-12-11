@@ -20,7 +20,9 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Psr18Client;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class PhrameCmsBundleTest extends TestCase
 {
@@ -61,6 +63,48 @@ final class PhrameCmsBundleTest extends TestCase
         self::assertSame('https://cms.example.test', $consumer->config->baseUri);
         self::assertNull($consumer->config->token);
         self::assertSame(ClientConfig::DEFAULT_USER_AGENT, $consumer->config->userAgent);
+
+        $kernel->shutdown();
+    }
+
+    public function testDefaultPsr18ClientWiresContainerHttpClientService(): void
+    {
+        $capturedRequest = null;
+
+        $kernel = $this->createKernel(
+            phrameCmsConfig: [
+                'base_uri' => 'https://default-http.example.test',
+            ],
+            containerConfigurer: static function (ContainerBuilder $container): void {
+                $container->register('app.mock_http_client', MockHttpClient::class)
+                    ->setPublic(true);
+                $container->setAlias('http_client', 'app.mock_http_client');
+            },
+        );
+        $kernel->boot();
+
+        $mockHttpClient = $kernel->getContainer()->get('app.mock_http_client');
+        self::assertInstanceOf(MockHttpClient::class, $mockHttpClient);
+        $mockHttpClient->setResponseFactory(
+            static function (string $method, string $url) use (&$capturedRequest): MockResponse {
+                $capturedRequest = $method . ' ' . $url;
+
+                return new MockResponse(
+                    json_encode(['data' => [], 'meta' => ['total' => 0, 'limit' => 25, 'offset' => 0]], JSON_THROW_ON_ERROR),
+                    [
+                        'http_code' => 200,
+                        'response_headers' => ['content-type' => 'application/vnd.api+json'],
+                    ],
+                );
+            },
+        );
+
+        $consumer = $kernel->getContainer()->get(AutowiredSdkConsumer::class);
+        self::assertInstanceOf(AutowiredSdkConsumer::class, $consumer);
+
+        $collection = $consumer->clientInterface->content()->list('node', 'article');
+        self::assertSame([], $collection->items);
+        self::assertSame('GET https://default-http.example.test/api/v1/content/node/article', $capturedRequest);
 
         $kernel->shutdown();
     }

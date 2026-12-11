@@ -16,6 +16,7 @@ use PhrameCms\Sdk\Exception\NotFoundException;
 use PhrameCms\Sdk\Exception\TransportException;
 use PhrameCms\Sdk\Exception\ValidationException;
 use PhrameCms\Sdk\Http\HttpTransport;
+use PhrameCms\Sdk\Http\ResponseData;
 use PhrameCms\Sdk\Model\ConfigChange;
 use PhrameCms\Sdk\Model\ConfigDiff;
 use PhrameCms\Sdk\Model\ConfigDocument;
@@ -581,5 +582,47 @@ final class ConfigClientTest extends TestCase
                 self::assertNotSame('', $e->getMessage());
             }
         }
+    }
+
+    public function testConfigMutationResultFallbackDefaults(): void
+    {
+        $empty = ConfigMutationResult::fromResponse(new ResponseData(200, [], []), 'fallback.config');
+        self::assertSame('fallback.config', $empty->name);
+        self::assertFalse($empty->changed);
+        self::assertFalse($empty->deleted);
+        self::assertFalse($empty->dryRun);
+        self::assertNull($empty->snapshotId);
+        self::assertNull($empty->diff);
+        self::assertNull($empty->data);
+        self::assertSame([], $empty->meta);
+        self::assertSame([], $empty->links);
+
+        $fromMeta = ConfigMutationResult::fromResponse(new ResponseData(200, [], [
+            'data' => ['id' => ''],
+            'meta' => [
+                'name' => 'meta.config',
+                'deleted' => 'yes',
+                'changed' => 'yes',
+                'dryRun' => 1,
+                'snapshotId' => '',
+            ],
+        ]), 'fallback.config');
+        self::assertSame('meta.config', $fromMeta->name);
+        self::assertFalse($fromMeta->deleted);
+        self::assertFalse($fromMeta->changed);
+        self::assertFalse($fromMeta->dryRun);
+        self::assertNull($fromMeta->snapshotId);
+
+        $emptyMetaName = ConfigMutationResult::fromResponse(new ResponseData(200, [], [
+            'data' => ['id' => ''],
+            'meta' => [
+                'name' => '',
+                'deleted' => true,
+                'changed' => false,
+            ],
+        ]), 'fallback.name');
+        self::assertSame('fallback.name', $emptyMetaName->name);
+        self::assertTrue($emptyMetaName->deleted);
+        self::assertFalse($emptyMetaName->changed);
     }
 }

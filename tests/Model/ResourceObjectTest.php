@@ -346,6 +346,25 @@ final class ResourceObjectTest extends TestCase
         self::assertNull($deleted->diff);
         self::assertTrue($deleted->meta['deleted']);
 
+        $emptyDoc = MutationResult::fromDocument([]);
+        self::assertNull($emptyDoc->resource);
+        self::assertFalse($emptyDoc->dryRun);
+        self::assertNull($emptyDoc->diff);
+        self::assertSame([], $emptyDoc->meta);
+
+        $nonBoolDryRun = MutationResult::fromDocument([
+            'meta' => ['dryRun' => 'true', 'diff' => 'invalid'],
+        ]);
+        self::assertFalse($nonBoolDryRun->dryRun);
+        self::assertNull($nonBoolDryRun->diff);
+
+        try {
+            MutationResult::fromDocument(['data' => 'not-an-object']);
+            self::fail('Expected TransportException for scalar mutation data.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('mutation "data" member must be an object or null', $e->getMessage());
+        }
+
         $this->expectException(TransportException::class);
         $this->expectExceptionMessage('mutation "data" member must be an object or null');
 
