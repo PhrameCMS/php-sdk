@@ -19,11 +19,12 @@ final class ProblemDetailsTest extends TestCase
             'detail' => 'Validation failed.',
             'instance' => '/api/v1/content/doc/guide',
             'errors' => [
-                ['path' => 'attributes.slug', 'message' => 'Must be unique.', 'rule' => 'unique'],
-                ['path' => 'attributes.weight', 'message' => 'Must be an integer.', 'keyword' => 'type'],
-                ['message' => 'Root error without path.'],
-                ['path' => 'ignored', 'message' => ''],
                 'not-an-array',
+                ['path' => 'ignored', 'message' => ''],
+                ['path' => 'missing-message'],
+                ['path' => 'attributes.slug', 'message' => 'Must be unique.', 'rule' => 'unique'],
+                ['path' => 'attributes.weight', 'message' => 'Must be an integer.', 'rule' => '', 'keyword' => 'type'],
+                ['message' => 'Root error without path.', 'keyword' => ''],
             ],
             'allowedMethods' => ['GET', 'POST'],
         ], 422, 'corr-abc');
@@ -59,6 +60,12 @@ final class ProblemDetailsTest extends TestCase
         self::assertNull($problem->instance);
         self::assertSame([], $problem->errors);
         self::assertSame('corr-fallback', $problem->correlationId);
+
+        self::assertSame(500, ProblemDetails::fromArray(['status' => 99], 500)->status);
+        self::assertSame(100, ProblemDetails::fromArray(['status' => 100], 500)->status);
+        self::assertSame(599, ProblemDetails::fromArray(['status' => 599], 500)->status);
+        self::assertSame(500, ProblemDetails::fromArray(['status' => 600], 500)->status);
+        self::assertSame(500, ProblemDetails::fromArray(['status' => '404'], 500)->status);
     }
 
     public function testDefaultTitleCoversCommonHttpStatuses(): void

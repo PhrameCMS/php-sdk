@@ -301,10 +301,104 @@ final class HttpTransportTest extends TestCase
         $stub = new StubPsr18Client();
         $transport = $this->createTransport($stub, new ClientConfig('https://cms.example.test'));
 
+        try {
+            $transport->request('POST', '/api/v1/content/doc/guide', idempotencyKey: "key\r\nX-Inject: 1");
+            self::fail('Expected TransportException for newline in idempotencyKey.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('invalid newline characters', $e->getMessage());
+        }
+
+        try {
+            $transport->request('GET', '/api/v1/content/doc/guide', headers: ['X-Custom' => "value\r\nX-Inject: 1"]);
+            self::fail('Expected TransportException for newline in custom header value.');
+        } catch (TransportException $e) {
+            self::assertStringContainsString('Header "X-Custom" contains invalid newline characters.', $e->getMessage());
+        }
+
         $this->expectException(TransportException::class);
         $this->expectExceptionMessage('invalid newline characters');
 
-        $transport->request('POST', '/api/v1/content/doc/guide', idempotencyKey: "key\r\nX-Inject: 1");
+        $transport->request('GET', '/api/v1/content/doc/guide', headers: ["X-Bad\nName" => 'value']);
+    }
+
+    #[DataProvider('non2xxBoundaryStatusProvider')]
+    public function testTreats1xxAnd3xxBoundaryStatusesAsApiExceptions(int $status): void
+    {
+        $stub = new StubPsr18Client();
+        $stub->queueResponse($status, '');
+
+        $transport = $this->createTransport($stub, new ClientConfig('https://cms.example.test'));
+
+        try {
+            $transport->request('GET', '/api/v1/content/doc/guide');
+            self::fail(sprintf('Expected ApiException for HTTP %d.', $status));
+        } catch (ApiException $e) {
+            self::assertSame($status, $e->statusCode());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{0: int}>
+     */
+    public static function non2xxBoundaryStatusProvider(): iterable
+    {
+        yield '199 below 2xx' => [199];
+        yield '300 Multiple Choices' => [300];
+        yield '304 Not Modified' => [304];
+    }
+
+    public function testHandlesEmpty200BodyWhitespace200BodyAnd299SuccessBoundary(): void
+    {
+        $stub = new StubPsr18Client();
+        $stub->queueResponse(200, '');
+        $stub->queueResponse(200, "   \r\n\t  ");
+        $stub->queueResponse(204, '{"ignored":true}');
+        $stub->queueJson(299, ['ok' => true]);
+
+        $transport = $this->createTransport($stub, new ClientConfig('https://cms.example.test'));
+
+        $empty = $transport->request('GET', '/api/v1/test');
+        self::assertSame(200, $empty->statusCode);
+        self::assertSame([], $empty->body);
+
+        $whitespace = $transport->request('GET', '/api/v1/test');
+        self::assertSame(200, $whitespace->statusCode);
+        self::assertSame([], $whitespace->body);
+
+        $noContent = $transport->request('DELETE', '/api/v1/test');
+        self::assertSame(204, $noContent->statusCode);
+        self::assertSame([], $noContent->body);
+
+        $upper2xx = $transport->request('GET', '/api/v1/test');
+        self::assertSame(299, $upper2xx->statusCode);
+        self::assertSame(['ok' => true], $upper2xx->body);
+    }
+
+    public function testTruncatesNonJsonAndListErrorBodiesTo200Characters(): void
+    {
+        $longText = '  ' . str_repeat('E', 250) . '  ';
+        $longListJson = json_encode(array_fill(0, 40, 'entry_value'), JSON_THROW_ON_ERROR);
+        self::assertGreaterThan(200, strlen($longListJson));
+
+        $stub = new StubPsr18Client();
+        $stub->queueResponse(502, $longText, ['Content-Type' => 'text/plain']);
+        $stub->queueResponse(400, '  ' . $longListJson . '  ', ['Content-Type' => 'application/json']);
+
+        $transport = $this->createTransport($stub, new ClientConfig('https://cms.example.test'));
+
+        try {
+            $transport->request('GET', '/api/v1/test');
+            self::fail('Expected ApiException for long plain-text 502.');
+        } catch (ApiException $e) {
+            self::assertSame(str_repeat('E', 200), $e->problem()->detail);
+        }
+
+        try {
+            $transport->request('GET', '/api/v1/test');
+            self::fail('Expected ApiException for long JSON list 400.');
+        } catch (ApiException $e) {
+            self::assertSame(substr($longListJson, 0, 200), $e->problem()->detail);
+        }
     }
 
     public function testRejectsNewlineInAcceptHeader(): void

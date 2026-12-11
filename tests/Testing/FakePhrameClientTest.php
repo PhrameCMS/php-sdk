@@ -775,8 +775,44 @@ final class FakePhrameClientTest extends TestCase
         $transitioned = $client->content()->transition(' node ', ' article ', ' a1 ', '..');
         self::assertSame('..', $transitioned->resource?->state());
 
+        $listed = $client->content()->list(' node ', ' article ');
+        self::assertCount(1, $listed->items);
+        self::assertSame('/api/v1/content/node/article?page[limit]=1&page[offset]=0', $listed->links->self);
+
+        $revisions = $client->content()->revisions(' node ', ' article ', ' a1 ');
+        self::assertCount(3, $revisions);
+
+        $deleted = $client->content()->delete(' node ', ' article ', ' a1 ');
+        self::assertTrue($deleted->meta['deleted']);
+        self::assertSame([], $client->content()->list('node', 'article')->items);
+
+        $client->content()->create('node', 'article', ['title' => 'State Check'], id: 'a2');
+
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Target state must not be empty.');
-        $client->content()->transition('node', 'article', 'a1', '   ');
+        $client->content()->transition('node', 'article', 'a2', '   ');
+    }
+
+    public function testContentListSortsIntegersAndFloatsNumerically(): void
+    {
+        $client = (new FakePhrameClient())->withResources(
+            new ResourceObject('node--article', 'n10', ['rank' => 10]),
+            new ResourceObject('node--article', 'n2', ['rank' => 2]),
+            new ResourceObject('node--article', 'n1_5', ['rank' => 1.5]),
+            new ResourceObject('node--article', 'n2_5', ['rank' => 2.5]),
+            new ResourceObject('node--article', 'n10_2', ['rank' => 10.2]),
+        );
+
+        $asc = $client->content()->list('node', 'article', ContentQuery::create()->sort('rank'));
+        self::assertSame(
+            ['n1_5', 'n2', 'n2_5', 'n10', 'n10_2'],
+            array_map(static fn(ResourceObject $r): string => $r->id, $asc->items),
+        );
+
+        $desc = $client->content()->list('node', 'article', ContentQuery::create()->sort('-rank'));
+        self::assertSame(
+            ['n10_2', 'n10', 'n2_5', 'n2', 'n1_5'],
+            array_map(static fn(ResourceObject $r): string => $r->id, $desc->items),
+        );
     }
 }
