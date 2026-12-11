@@ -4,15 +4,23 @@ declare(strict_types=1);
 
 namespace PhrameCms\Sdk\Tests\Symfony;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use PhrameCms\Sdk\ClientConfig;
+use PhrameCms\Sdk\Tests\Support\CombinedPsr18Psr17Client;
 use PhrameCms\Sdk\Tests\Support\StubPsr18Client;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestFactoryInterface;
+use Psr\Http\Message\StreamFactoryInterface;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use ReflectionProperty;
 use SplFileInfo;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpClient\Psr18Client;
 
 final class PhrameCmsBundleTest extends TestCase
 {
@@ -112,6 +120,118 @@ final class PhrameCmsBundleTest extends TestCase
         self::assertSame('Bearer demo-bearer-value', $request->getHeaderLine('Authorization'));
         self::assertSame('custom-app/2.1', $request->getHeaderLine('User-Agent'));
         self::assertSame('application/vnd.api+json', $request->getHeaderLine('Accept'));
+
+        $kernel->shutdown();
+    }
+
+    public function testBlankHttpClientFallsBackToDefaultPsr18Client(): void
+    {
+        foreach (['', '   '] as $blankClient) {
+            $kernel = $this->createKernel([
+                'base_uri' => 'https://cms.example.test',
+                'http_client' => $blankClient,
+            ]);
+            $kernel->boot();
+
+            $consumer = $kernel->getContainer()->get(AutowiredSdkConsumer::class);
+            self::assertInstanceOf(AutowiredSdkConsumer::class, $consumer);
+            self::assertSame('https://cms.example.test', $consumer->config->baseUri);
+
+            $httpClientProp = new ReflectionProperty($consumer->transport, 'httpClient');
+            self::assertInstanceOf(Psr18Client::class, $httpClientProp->getValue($consumer->transport));
+
+            $kernel->shutdown();
+        }
+    }
+
+    public function testCustomHttpClientWithContainerPsr17FactoriesWiresThemAndDropsPsr18Client(): void
+    {
+        $kernel = $this->createKernel(
+            phrameCmsConfig: [
+                'base_uri' => 'https://api.example.test',
+                'http_client' => 'app.stub_psr18_client',
+            ],
+            containerConfigurer: static function (ContainerBuilder $container): void {
+                $container->register('app.stub_psr18_client', StubPsr18Client::class)
+                    ->setPublic(true);
+                $container->register('app.psr17_factory', Psr17Factory::class)
+                    ->setPublic(true);
+                $container->setAlias(RequestFactoryInterface::class, 'app.psr17_factory');
+                $container->setAlias(StreamFactoryInterface::class, 'app.psr17_factory');
+                $container->addCompilerPass(new class implements CompilerPassInterface {
+                    public function process(ContainerBuilder $container): void
+                    {
+                        $container->setParameter(
+                            'test.has_psr18_client',
+                            $container->hasDefinition('phrame_cms.psr18_client'),
+                        );
+                    }
+                }, PassConfig::TYPE_BEFORE_REMOVING);
+            },
+        );
+        $kernel->boot();
+
+        self::assertFalse($kernel->getContainer()->getParameter('test.has_psr18_client'));
+
+        $factory = $kernel->getContainer()->get('app.psr17_factory');
+        $stubHttpClient = $kernel->getContainer()->get('app.stub_psr18_client');
+        $consumer = $kernel->getContainer()->get(AutowiredSdkConsumer::class);
+
+        self::assertInstanceOf(Psr17Factory::class, $factory);
+        self::assertInstanceOf(StubPsr18Client::class, $stubHttpClient);
+        self::assertInstanceOf(AutowiredSdkConsumer::class, $consumer);
+
+        $requestFactoryProp = new ReflectionProperty($consumer->transport, 'requestFactory');
+        $streamFactoryProp = new ReflectionProperty($consumer->transport, 'streamFactory');
+        self::assertSame($factory, $requestFactoryProp->getValue($consumer->transport));
+        self::assertSame($factory, $streamFactoryProp->getValue($consumer->transport));
+
+        $stubHttpClient->queueJson(200, ['data' => [], 'meta' => ['total' => 0, 'limit' => 25, 'offset' => 0]]);
+        $collection = $consumer->clientInterface->content()->list('node', 'article');
+        self::assertSame([], $collection->items);
+
+        $kernel->shutdown();
+    }
+
+    public function testCombinedCustomPsr18AndPsr17ClientWiresItselfAndDropsPsr18Client(): void
+    {
+        $kernel = $this->createKernel(
+            phrameCmsConfig: [
+                'base_uri' => 'https://combined.example.test',
+                'http_client' => 'app.combined_client',
+            ],
+            containerConfigurer: static function (ContainerBuilder $container): void {
+                $container->register('app.combined_client', CombinedPsr18Psr17Client::class)
+                    ->setPublic(true);
+                $container->addCompilerPass(new class implements CompilerPassInterface {
+                    public function process(ContainerBuilder $container): void
+                    {
+                        $container->setParameter(
+                            'test.has_psr18_client',
+                            $container->hasDefinition('phrame_cms.psr18_client'),
+                        );
+                    }
+                }, PassConfig::TYPE_BEFORE_REMOVING);
+            },
+        );
+        $kernel->boot();
+
+        self::assertFalse($kernel->getContainer()->getParameter('test.has_psr18_client'));
+
+        $combined = $kernel->getContainer()->get('app.combined_client');
+        $consumer = $kernel->getContainer()->get(AutowiredSdkConsumer::class);
+        self::assertInstanceOf(CombinedPsr18Psr17Client::class, $combined);
+        self::assertInstanceOf(AutowiredSdkConsumer::class, $consumer);
+
+        $requestFactoryProp = new ReflectionProperty($consumer->transport, 'requestFactory');
+        $streamFactoryProp = new ReflectionProperty($consumer->transport, 'streamFactory');
+        self::assertSame($combined, $requestFactoryProp->getValue($consumer->transport));
+        self::assertSame($combined, $streamFactoryProp->getValue($consumer->transport));
+
+        $combined->stub->queueJson(200, ['data' => [], 'meta' => ['total' => 0, 'limit' => 25, 'offset' => 0]]);
+        $collection = $consumer->clientInterface->content()->list('node', 'article');
+        self::assertSame([], $collection->items);
+        self::assertSame('https://combined.example.test/api/v1/content/node/article', (string) $combined->stub->lastRequest()->getUri());
 
         $kernel->shutdown();
     }

@@ -50,7 +50,7 @@ composer require guzzlehttp/guzzle
 
 ## Symfony Integration (`PhrameCmsBundle`)
 
-For Symfony applications, install `symfony/framework-bundle` and `symfony/http-client` (both are listed under `suggest`, keeping the core SDK completely framework-agnostic).
+For Symfony applications, install `symfony/framework-bundle`, `symfony/http-client`, and `nyholm/psr7` (or `php-http/discovery` with another PSR-17 factory implementation) when using the default `Psr18Client` wiring (all listed under `suggest`, keeping the core SDK completely framework-agnostic). When configuring a custom `http_client` service alongside PSR-17 `RequestFactoryInterface`/`StreamFactoryInterface` services (or a combined PSR-18/PSR-17 client), `symfony/http-client` and `Psr18Client` are not required.
 
 ### 1. Register the Bundle
 
@@ -73,7 +73,7 @@ return [
 phrame_cms:
     base_uri: '%env(PHRAME_API_BASE_URI)%'
     token: '%env(default::PHRAME_API_TOKEN)%' # Optional; defaults to null
-    http_client: null                          # Optional PSR-18 service ID; defaults to Symfony's http_client wrapped in Psr18Client
+    http_client: null                          # Optional PSR-18 service ID (blank falls back to null); defaults to Symfony's http_client wrapped in Psr18Client
     user_agent: 'my-symfony-app/1.0'           # Optional; defaults to "phramecms-php-sdk/0.2"
 ```
 
