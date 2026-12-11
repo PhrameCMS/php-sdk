@@ -16,6 +16,7 @@ use PhrameCms\Sdk\Exception\TransportException;
 use PhrameCms\Sdk\Http\HttpTransport;
 use PhrameCms\Sdk\Model\BundleSchema;
 use PhrameCms\Sdk\Tests\Support\StubPsr18Client;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class SchemaClientTest extends TestCase
@@ -247,6 +248,50 @@ final class SchemaClientTest extends TestCase
         $this->expectExceptionMessage('Parameter "bundle" must not be empty.');
 
         $client->bundle('node', '  ');
+    }
+
+    #[DataProvider('dotSegmentProvider')]
+    public function testRejectsDotSegmentsAcrossSchemaClientMethods(string $badSegment): void
+    {
+        $stub = new StubPsr18Client();
+        $client = $this->createClient($stub);
+
+        $calls = [
+            'entityType' => [
+                static fn(): mixed => $client->entityType($badSegment),
+                'Parameter "entityType" must not be a relative path segment',
+            ],
+            'bundle entityType' => [
+                static fn(): mixed => $client->bundle($badSegment, 'article'),
+                'Parameter "entityType" must not be a relative path segment',
+            ],
+            'bundle bundle' => [
+                static fn(): mixed => $client->bundle('node', $badSegment),
+                'Parameter "bundle" must not be a relative path segment',
+            ],
+        ];
+
+        foreach ($calls as $label => [$call, $expectedMessage]) {
+            try {
+                $call();
+                self::fail(sprintf('Expected InvalidArgumentException for SchemaClient %s (%s).', $label, $badSegment));
+            } catch (InvalidArgumentException $e) {
+                self::assertStringContainsString($expectedMessage, $e->getMessage());
+            }
+        }
+
+        self::assertCount(0, $stub->requests());
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function dotSegmentProvider(): iterable
+    {
+        yield 'single dot' => ['.'];
+        yield 'double dot' => ['..'];
+        yield 'padded single dot' => [' . '];
+        yield 'padded double dot' => [' .. '];
     }
 
     public function testMalformedResponsesThrowTransportException(): void

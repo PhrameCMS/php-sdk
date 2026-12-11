@@ -6,7 +6,9 @@ namespace PhrameCms\Sdk\Tests;
 
 use InvalidArgumentException;
 use PhrameCms\Sdk\ClientConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use SensitiveParameterValue;
 
 final class ClientConfigTest extends TestCase
 {
@@ -16,6 +18,7 @@ final class ClientConfigTest extends TestCase
 
         self::assertSame('https://cms.example.test', $config->baseUri);
         self::assertNull($config->token);
+        self::assertSame('phramecms-php-sdk/0.2', ClientConfig::DEFAULT_USER_AGENT);
         self::assertSame(ClientConfig::DEFAULT_USER_AGENT, $config->userAgent);
         self::assertNull($config->correlationIdProvider);
         self::assertNull($config->resolveCorrelationId());
@@ -91,5 +94,80 @@ final class ClientConfigTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         new ClientConfig('https://cms.example.test', userAgent: "agent\r\nX-Evil: 1");
+    }
+
+    #[DataProvider('malformedBaseUriProvider')]
+    public function testRejectsBaseUriWithQueryFragmentOrNewlines(string $baseUri): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new ClientConfig($baseUri);
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function malformedBaseUriProvider(): iterable
+    {
+        yield 'query string' => ['https://cms.example.test?foo=bar'];
+        yield 'empty query marker' => ['https://cms.example.test?'];
+        yield 'fragment' => ['https://cms.example.test#section'];
+        yield 'empty fragment marker' => ['https://cms.example.test#'];
+        yield 'embedded crlf' => ["https://cms.example.test/api\r\nX-Inject: 1"];
+        yield 'trailing lf' => ["https://cms.example.test\n"];
+        yield 'trailing cr' => ["https://cms.example.test\r"];
+    }
+
+    public function testDebugInfoRedactsTokenAndPreservesNull(): void
+    {
+        $provider = static fn(): string => 'corr-1';
+        $withToken = new ClientConfig(
+            baseUri: 'https://cms.example.test',
+            token: 'tok_secret_debug_value',
+            userAgent: 'custom/1.0',
+            correlationIdProvider: $provider,
+        );
+
+        $debug = $withToken->__debugInfo();
+        self::assertSame('https://cms.example.test', $debug['baseUri']);
+        self::assertSame('[REDACTED]', $debug['token']);
+        self::assertSame('custom/1.0', $debug['userAgent']);
+        self::assertNotNull($debug['correlationIdProvider']);
+        self::assertStringNotContainsString('tok_secret_debug_value', print_r($withToken, true));
+
+        $withoutToken = new ClientConfig('https://cms.example.test', token: null);
+        self::assertNull($withoutToken->__debugInfo()['token']);
+
+        $emptyToken = new ClientConfig('https://cms.example.test', token: '');
+        self::assertNull($emptyToken->__debugInfo()['token']);
+    }
+
+    public function testConstructorRedactsTokenInExceptionStackTrace(): void
+    {
+        $secret = 'tok_sensitive_trace_secret';
+        $previous = ini_set('zend.exception_ignore_args', '0');
+
+        try {
+            new ClientConfig('https://cms.example.test', token: $secret, userAgent: '   ');
+            self::fail('Expected InvalidArgumentException to be thrown.');
+        } catch (InvalidArgumentException $e) {
+            self::assertStringNotContainsString($secret, (string) $e);
+
+            $constructorFrame = null;
+            foreach ($e->getTrace() as $frame) {
+                if (($frame['class'] ?? null) === ClientConfig::class && $frame['function'] === '__construct') {
+                    $constructorFrame = $frame;
+                    break;
+                }
+            }
+
+            self::assertNotNull($constructorFrame);
+            self::assertArrayHasKey('args', $constructorFrame);
+            self::assertInstanceOf(SensitiveParameterValue::class, $constructorFrame['args'][1] ?? null);
+        } finally {
+            if ($previous !== false) {
+                ini_set('zend.exception_ignore_args', $previous);
+            }
+        }
     }
 }

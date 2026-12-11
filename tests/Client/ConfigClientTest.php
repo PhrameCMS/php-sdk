@@ -21,6 +21,7 @@ use PhrameCms\Sdk\Model\ConfigDocument;
 use PhrameCms\Sdk\Model\ConfigMutationResult;
 use PhrameCms\Sdk\Model\ConfigSummary;
 use PhrameCms\Sdk\Tests\Support\StubPsr18Client;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigClientTest extends TestCase
@@ -129,6 +130,12 @@ final class ConfigClientTest extends TestCase
                 'id' => 'site/settings',
             ],
         ]);
+        $stub->queueJson(200, [
+            'data' => [
+                'type' => 'config',
+                'id' => ' site.settings ',
+            ],
+        ]);
 
         $client = $this->createClient($stub);
         $doc = $client->get('site/settings');
@@ -139,6 +146,10 @@ final class ConfigClientTest extends TestCase
         self::assertNull($doc->hash);
         self::assertSame([], $doc->meta);
         self::assertSame([], $doc->links);
+
+        $paddedDoc = $client->get(' site.settings ');
+        self::assertSame('/api/v1/config/%20site.settings%20', $stub->lastRequest()->getUri()->getPath());
+        self::assertSame(' site.settings ', $paddedDoc->name);
     }
 
     public function testSetSendsJsonApiEnvelopeWithDryRunReasonAndIdempotencyKey(): void
@@ -461,6 +472,41 @@ final class ConfigClientTest extends TestCase
         $this->expectExceptionMessage('Parameter "name" must not be empty.');
 
         $client->get('   ');
+    }
+
+    #[DataProvider('dotSegmentProvider')]
+    public function testRejectsDotSegmentConfigNamesAcrossMethods(string $badName): void
+    {
+        $stub = new StubPsr18Client();
+        $client = $this->createClient($stub);
+
+        $calls = [
+            'get' => static fn(): mixed => $client->get($badName),
+            'set' => static fn(): mixed => $client->set($badName, ['k' => 'v']),
+            'delete' => static fn(): mixed => $client->delete($badName),
+        ];
+
+        foreach ($calls as $label => $call) {
+            try {
+                $call();
+                self::fail(sprintf('Expected InvalidArgumentException for ConfigClient::%s(%s).', $label, $badName));
+            } catch (InvalidArgumentException $e) {
+                self::assertStringContainsString('Parameter "name" must not be a relative path segment', $e->getMessage());
+            }
+        }
+
+        self::assertCount(0, $stub->requests());
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function dotSegmentProvider(): iterable
+    {
+        yield 'single dot' => ['.'];
+        yield 'double dot' => ['..'];
+        yield 'padded single dot' => [' . '];
+        yield 'padded double dot' => [' .. '];
     }
 
     public function testMalformedResponsesThrowTransportException(): void

@@ -12,6 +12,7 @@ use PhrameCms\Sdk\Exception\TransportException;
 use PhrameCms\Sdk\Http\HttpTransport;
 use PhrameCms\Sdk\Query\ContentQuery;
 use PhrameCms\Sdk\Tests\Support\StubPsr18Client;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ContentClientTest extends TestCase
@@ -642,5 +643,79 @@ final class ContentClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Target state must not be empty.');
         $client->transition('node', 'article', 'art_1', ' ');
+    }
+
+    #[DataProvider('dotSegmentProvider')]
+    public function testRejectsDotSegmentsAcrossAllContentClientMethods(string $badSegment): void
+    {
+        $stub = new StubPsr18Client();
+        $client = $this->createClient($stub);
+
+        $calls = [
+            'list entityType' => static fn(): mixed => $client->list($badSegment, 'article'),
+            'list bundle' => static fn(): mixed => $client->list('node', $badSegment),
+            'iterateAll entityType' => static fn(): mixed => iterator_to_array($client->iterateAll($badSegment, 'article')),
+            'iterateAll bundle' => static fn(): mixed => iterator_to_array($client->iterateAll('node', $badSegment)),
+            'get entityType' => static fn(): mixed => $client->get($badSegment, 'article', 'art_1'),
+            'get bundle' => static fn(): mixed => $client->get('node', $badSegment, 'art_1'),
+            'get id' => static fn(): mixed => $client->get('node', 'article', $badSegment),
+            'findOneBy entityType' => static fn(): mixed => $client->findOneBy($badSegment, 'article', ['slug' => 'a']),
+            'findOneBy bundle' => static fn(): mixed => $client->findOneBy('node', $badSegment, ['slug' => 'a']),
+            'create entityType' => static fn(): mixed => $client->create($badSegment, 'article', ['title' => 'A']),
+            'create bundle' => static fn(): mixed => $client->create('node', $badSegment, ['title' => 'A']),
+            'update entityType' => static fn(): mixed => $client->update($badSegment, 'article', 'art_1', ['title' => 'A']),
+            'update bundle' => static fn(): mixed => $client->update('node', $badSegment, 'art_1', ['title' => 'A']),
+            'update id' => static fn(): mixed => $client->update('node', 'article', $badSegment, ['title' => 'A']),
+            'delete entityType' => static fn(): mixed => $client->delete($badSegment, 'article', 'art_1'),
+            'delete bundle' => static fn(): mixed => $client->delete('node', $badSegment, 'art_1'),
+            'delete id' => static fn(): mixed => $client->delete('node', 'article', $badSegment),
+            'revisions entityType' => static fn(): mixed => $client->revisions($badSegment, 'article', 'art_1'),
+            'revisions bundle' => static fn(): mixed => $client->revisions('node', $badSegment, 'art_1'),
+            'revisions id' => static fn(): mixed => $client->revisions('node', 'article', $badSegment),
+            'transition entityType' => static fn(): mixed => $client->transition($badSegment, 'article', 'art_1', 'published'),
+            'transition bundle' => static fn(): mixed => $client->transition('node', $badSegment, 'art_1', 'published'),
+            'transition id' => static fn(): mixed => $client->transition('node', 'article', $badSegment, 'published'),
+        ];
+
+        foreach ($calls as $label => $call) {
+            try {
+                $call();
+                self::fail(sprintf('Expected InvalidArgumentException for %s with segment %s.', $label, $badSegment));
+            } catch (InvalidArgumentException $e) {
+                self::assertStringContainsString('relative path segment', $e->getMessage());
+            }
+        }
+
+        self::assertCount(0, $stub->requests());
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function dotSegmentProvider(): iterable
+    {
+        yield 'single dot' => ['.'];
+        yield 'double dot' => ['..'];
+        yield 'padded single dot' => [' . '];
+        yield 'padded double dot' => [' .. '];
+    }
+
+    public function testTransitionDoesNotApplyDotSegmentCheckToTargetState(): void
+    {
+        $stub = new StubPsr18Client();
+        $stub->queueJson(200, [
+            'data' => [
+                'type' => 'node--article',
+                'id' => 'art_1',
+                'attributes' => ['state' => '..'],
+            ],
+            'meta' => ['dryRun' => false, 'diff' => null],
+        ]);
+
+        $client = $this->createClient($stub);
+        $result = $client->transition('node', 'article', 'art_1', '..');
+
+        self::assertSame('..', $result->resource?->state());
+        self::assertSame('/api/v1/content/node/article/art_1/transitions', $stub->lastRequest()->getUri()->getPath());
     }
 }

@@ -6,10 +6,11 @@ namespace PhrameCms\Sdk;
 
 use Closure;
 use InvalidArgumentException;
+use SensitiveParameter;
 
 final readonly class ClientConfig
 {
-    public const string DEFAULT_USER_AGENT = 'phramecms-php-sdk/0.1';
+    public const string DEFAULT_USER_AGENT = 'phramecms-php-sdk/0.2';
 
     public string $baseUri;
 
@@ -25,6 +26,7 @@ final readonly class ClientConfig
      */
     public function __construct(
         string $baseUri,
+        #[SensitiveParameter]
         ?string $token = null,
         string $userAgent = self::DEFAULT_USER_AGENT,
         ?callable $correlationIdProvider = null,
@@ -33,12 +35,17 @@ final readonly class ClientConfig
         $parsed = parse_url($trimmedBaseUri);
 
         if (
-            $trimmedBaseUri === ''
+            preg_match('/[\r\n]/', $baseUri) === 1
+            || $trimmedBaseUri === ''
             || $parsed === false
             || !isset($parsed['scheme'], $parsed['host'])
             || !in_array(strtolower($parsed['scheme']), ['http', 'https'], true)
+            || str_contains($trimmedBaseUri, '?')
+            || str_contains($trimmedBaseUri, '#')
         ) {
-            throw new InvalidArgumentException('ClientConfig baseUri must be a valid http or https URI.');
+            throw new InvalidArgumentException(
+                'ClientConfig baseUri must be a valid http or https URI without query, fragment, or newline characters.',
+            );
         }
 
         if ($token !== null) {
@@ -75,5 +82,23 @@ final readonly class ClientConfig
         }
 
         return $correlationId;
+    }
+
+    /**
+     * @return array{
+     *     baseUri: string,
+     *     token: ?string,
+     *     userAgent: string,
+     *     correlationIdProvider: ?(Closure(): string),
+     * }
+     */
+    public function __debugInfo(): array
+    {
+        return [
+            'baseUri' => $this->baseUri,
+            'token' => $this->token !== null ? '[REDACTED]' : null,
+            'userAgent' => $this->userAgent,
+            'correlationIdProvider' => $this->correlationIdProvider,
+        ];
     }
 }

@@ -74,7 +74,7 @@ phrame_cms:
     base_uri: '%env(PHRAME_API_BASE_URI)%'
     token: '%env(default::PHRAME_API_TOKEN)%' # Optional; defaults to null
     http_client: null                          # Optional PSR-18 service ID; defaults to Symfony's http_client wrapped in Psr18Client
-    user_agent: 'my-symfony-app/1.0'           # Optional; defaults to "phramecms-php-sdk/0.1"
+    user_agent: 'my-symfony-app/1.0'           # Optional; defaults to "phramecms-php-sdk/0.2"
 ```
 
 ### 3. Autowire SDK Clients
