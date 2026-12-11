@@ -59,6 +59,5 @@ interface ConfigClientInterface
     public function diff(
         ?string $prefix = null,
         ?string $snapshotId = null,
-        ?string $directory = null,
     ): ConfigDiff;
 }

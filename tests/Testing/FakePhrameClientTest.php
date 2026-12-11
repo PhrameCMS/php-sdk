@@ -13,8 +13,11 @@ use PhrameCms\Sdk\Http\ResponseData;
 use PhrameCms\Sdk\Model\BundleSchema;
 use PhrameCms\Sdk\Model\ResourceObject;
 use PhrameCms\Sdk\Query\ContentQuery;
+use PhrameCms\Sdk\Testing\FakeConfigClient;
 use PhrameCms\Sdk\Testing\FakePhrameClient;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+use ReflectionParameter;
 
 final class FakePhrameClientTest extends TestCase
 {
@@ -562,8 +565,14 @@ final class FakePhrameClientTest extends TestCase
         self::assertSame(['site.settings'], array_map(static fn($c): string => $c->name, $diff->updated));
         self::assertSame(['site.theme'], array_map(static fn($c): string => $c->name, $diff->deleted));
 
-        $mailDiff = $client->configs()->diff('mail.');
+        $mailDiff = $client->configs()->diff(prefix: 'mail.', snapshotId: 'snap_001');
         self::assertTrue($mailDiff->empty);
+
+        $fakeDiffParams = array_map(
+            static fn(ReflectionParameter $p): string => $p->getName(),
+            (new ReflectionMethod(FakeConfigClient::class, 'diff'))->getParameters(),
+        );
+        self::assertSame(['prefix', 'snapshotId'], $fakeDiffParams);
 
         // Recorded mutations
         self::assertSame(

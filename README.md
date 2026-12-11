@@ -424,7 +424,7 @@ $applied = $client->configs()->set(
     idempotencyKey: 'config-site-settings-v2',
 );
 
-// Compute a configuration diff (against sync storage, a snapshot, or a directory)
+// Compute a configuration diff (against sync storage or a snapshot)
 $diff = $client->configs()->diff(prefix: 'site.', snapshotId: $applied->snapshotId);
 if (!$diff->empty) {
     foreach ($diff->updated as $change) {

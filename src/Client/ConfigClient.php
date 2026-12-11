@@ -110,7 +110,6 @@ final readonly class ConfigClient implements ConfigClientInterface
     public function diff(
         ?string $prefix = null,
         ?string $snapshotId = null,
-        ?string $directory = null,
     ): ConfigDiff {
         $query = [];
 
@@ -120,10 +119,6 @@ final readonly class ConfigClient implements ConfigClientInterface
 
         if ($snapshotId !== null) {
             $query['snapshot_id'] = $snapshotId;
-        }
-
-        if ($directory !== null) {
-            $query['directory'] = $directory;
         }
 
         $response = $this->transport->request('GET', '/api/v1/config/diff', query: $query);

@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PhrameCms\Sdk\Client\ConfigClient;
 use PhrameCms\Sdk\ClientConfig;
+use PhrameCms\Sdk\Contract\ConfigClientInterface;
 use PhrameCms\Sdk\Contract\HttpTransportInterface;
 use PhrameCms\Sdk\Exception\AuthenticationException;
 use PhrameCms\Sdk\Exception\AuthorizationException;
@@ -23,6 +24,8 @@ use PhrameCms\Sdk\Model\ConfigSummary;
 use PhrameCms\Sdk\Tests\Support\StubPsr18Client;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+use ReflectionParameter;
 
 final class ConfigClientTest extends TestCase
 {
@@ -389,7 +392,7 @@ final class ConfigClientTest extends TestCase
 
         $client = $this->createClient($stub);
 
-        $diff = $client->diff(prefix: 'site.', snapshotId: 'snap_001', directory: '/srv/sync');
+        $diff = $client->diff(prefix: 'site.', snapshotId: 'snap_001');
         self::assertFalse($diff->empty);
         self::assertCount(1, $diff->created);
         self::assertCount(1, $diff->updated);
@@ -406,7 +409,7 @@ final class ConfigClientTest extends TestCase
         $firstRequest = $stub->requests()[0];
         self::assertSame('GET', $firstRequest->getMethod());
         self::assertSame('/api/v1/config/diff', $firstRequest->getUri()->getPath());
-        self::assertSame('prefix=site.&snapshot_id=snap_001&directory=%2Fsrv%2Fsync', $firstRequest->getUri()->getQuery());
+        self::assertSame('prefix=site.&snapshot_id=snap_001', $firstRequest->getUri()->getQuery());
 
         $emptyDiff = $client->diff();
         self::assertTrue($emptyDiff->empty);
@@ -414,6 +417,18 @@ final class ConfigClientTest extends TestCase
         self::assertSame([], $emptyDiff->updated);
         self::assertSame([], $emptyDiff->deleted);
         self::assertSame('', $stub->requests()[1]->getUri()->getQuery());
+
+        $interfaceParams = array_map(
+            static fn(ReflectionParameter $p): string => $p->getName(),
+            (new ReflectionMethod(ConfigClientInterface::class, 'diff'))->getParameters(),
+        );
+        self::assertSame(['prefix', 'snapshotId'], $interfaceParams);
+
+        $clientParams = array_map(
+            static fn(ReflectionParameter $p): string => $p->getName(),
+            (new ReflectionMethod(ConfigClient::class, 'diff'))->getParameters(),
+        );
+        self::assertSame(['prefix', 'snapshotId'], $clientParams);
     }
 
     public function testErrorResponsesMapToSpecificRfc9457Exceptions(): void
@@ -455,7 +470,7 @@ final class ConfigClientTest extends TestCase
         }
 
         try {
-            $client->diff(snapshotId: 'a', directory: '/tmp/x');
+            $client->diff(snapshotId: 'a');
             self::fail('Expected ValidationException');
         } catch (ValidationException $e) {
             self::assertSame(422, $e->statusCode());
