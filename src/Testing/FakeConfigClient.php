@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhrameCms\Sdk\Testing;
 
 use Closure;
+use PhrameCms\Sdk\Client\PathSegment;
 use PhrameCms\Sdk\Contract\ConfigClientInterface;
 use PhrameCms\Sdk\Exception\NotFoundException;
 use PhrameCms\Sdk\Model\ConfigChange;
@@ -71,6 +72,7 @@ final class FakeConfigClient implements ConfigClientInterface
 
     public function get(string $name): ConfigDocument
     {
+        PathSegment::validate($name, 'Parameter "name"');
         if (!isset($this->configs[$name])) {
             throw self::notFound($name);
         }
@@ -88,6 +90,7 @@ final class FakeConfigClient implements ConfigClientInterface
         bool $dryRun = false,
         ?string $idempotencyKey = null,
     ): ConfigMutationResult {
+        PathSegment::validate($name, 'Parameter "name"');
         $existing = $this->configs[$name] ?? null;
         $changed = $existing === null || $existing->data !== $data;
 
@@ -141,6 +144,7 @@ final class FakeConfigClient implements ConfigClientInterface
         bool $dryRun = false,
         ?string $idempotencyKey = null,
     ): ConfigMutationResult {
+        PathSegment::validate($name, 'Parameter "name"');
         if (!isset($this->configs[$name])) {
             throw self::notFound($name);
         }
@@ -161,17 +165,19 @@ final class FakeConfigClient implements ConfigClientInterface
             ]);
         }
 
+        $deleted = !$dryRun;
+
         return new ConfigMutationResult(
             name: $name,
-            changed: true,
-            deleted: true,
+            changed: $deleted,
+            deleted: $deleted,
             dryRun: $dryRun,
             diff: $diff,
             data: null,
             meta: [
                 'dryRun' => $dryRun,
-                'changed' => true,
-                'deleted' => true,
+                'changed' => $deleted,
+                'deleted' => $deleted,
             ],
         );
     }
