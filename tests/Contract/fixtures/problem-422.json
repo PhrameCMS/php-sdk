@@ -15,5 +15,13 @@
       "message": "String does not match pattern \"^[a-z0-9-]+$\".",
       "keyword": "pattern"
     }
-  ]
+  ],
+  "errors_by_path": {
+    "fields.title": [
+      "The property \"title\" is required."
+    ],
+    "fields.slug": [
+      "String does not match pattern \"^[a-z0-9-]+$\"."
+    ]
+  }
 }

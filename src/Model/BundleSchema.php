@@ -61,9 +61,9 @@ final readonly class BundleSchema
             throw new TransportException('Bundle schema resource is missing a valid "attributes" object.');
         }
 
-        $entityType = $attributes['entityType'] ?? null;
+        $entityType = $attributes['entity_type'] ?? null;
         if (!is_string($entityType) || $entityType === '') {
-            throw new TransportException('Bundle schema resource is missing a valid "attributes.entityType".');
+            throw new TransportException('Bundle schema resource is missing a valid "attributes.entity_type".');
         }
 
         $bundle = $attributes['bundle'] ?? null;

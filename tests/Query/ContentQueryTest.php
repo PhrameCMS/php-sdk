@@ -37,8 +37,8 @@ final class ContentQueryTest extends TestCase
                 'title' => ['contains' => 'Guide'],
                 'category' => 'news',
             ])
-            ->sort('createdAt', descending: true)
-            ->sort('-updatedAt')
+            ->sort('created_at', descending: true)
+            ->sort('-updated_at')
             ->sort('+title')
             ->sort('slug')
             ->limit(25)
@@ -59,7 +59,7 @@ final class ContentQueryTest extends TestCase
             'title' => ['contains' => 'Guide'],
             'category' => 'news',
         ], $query->getFilters());
-        self::assertSame(['-createdAt', '-updatedAt', 'title', 'slug'], $query->getSort());
+        self::assertSame(['-created_at', '-updated_at', 'title', 'slug'], $query->getSort());
         self::assertSame(25, $query->getLimit());
         self::assertSame(50, $query->getOffset());
         self::assertSame([
@@ -78,7 +78,7 @@ final class ContentQueryTest extends TestCase
                 'title' => ['contains' => 'Guide'],
                 'category' => 'news',
             ],
-            'sort' => '-createdAt,-updatedAt,title,slug',
+            'sort' => '-created_at,-updated_at,title,slug',
             'page' => [
                 'limit' => 25,
                 'offset' => 50,
@@ -125,11 +125,11 @@ final class ContentQueryTest extends TestCase
     public function testSortHandlesPrefixedFieldWithDescendingTrueWithoutDoubleDash(): void
     {
         $query = ContentQuery::create()
-            ->sort('-createdAt', descending: true)
+            ->sort('-created_at', descending: true)
             ->sort('+title', descending: true);
 
-        self::assertSame(['-createdAt', '-title'], $query->getSort());
-        self::assertSame(['sort' => '-createdAt,-title'], $query->toQueryParams());
+        self::assertSame(['-created_at', '-title'], $query->getSort());
+        self::assertSame(['sort' => '-created_at,-title'], $query->toQueryParams());
     }
 
     public function testFilterRejectsEmptyField(): void

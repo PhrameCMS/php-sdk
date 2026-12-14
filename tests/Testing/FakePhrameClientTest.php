@@ -378,9 +378,26 @@ final class FakePhrameClientTest extends TestCase
             dryRun: true,
         );
         self::assertTrue($dryCreate->dryRun);
+        self::assertTrue($dryCreate->meta['dry_run']);
+        self::assertArrayNotHasKey('dryRun', $dryCreate->meta);
         self::assertNotNull($dryCreate->resource);
         self::assertSame('article-1', $dryCreate->resource->id);
-        self::assertSame(['after' => ['title' => 'Dry Run Draft', 'state' => 'draft']], $dryCreate->diff);
+        self::assertSame('2026-01-01T00:00:00+00:00', $dryCreate->resource->createdAt());
+        self::assertSame('2026-01-01T00:00:00+00:00', $dryCreate->resource->updatedAt());
+        self::assertSame('fake-actor', $dryCreate->resource->createdBy());
+        self::assertSame('fake-actor', $dryCreate->resource->updatedBy());
+        self::assertSame('rev-1', $dryCreate->resource->revisionId());
+        self::assertSame('Dry Run Draft', $dryCreate->resource->displayLabel());
+        self::assertSame([
+            'after' => [
+                'title' => 'Dry Run Draft',
+                'state' => 'draft',
+                'created_at' => '2026-01-01T00:00:00+00:00',
+                'updated_at' => '2026-01-01T00:00:00+00:00',
+                'created_by' => 'fake-actor',
+                'updated_by' => 'fake-actor',
+            ],
+        ], $dryCreate->diff);
         self::assertSame([], $client->content()->list('node', 'article')->items);
         self::assertSame([], $client->recordedMutations());
 
@@ -393,9 +410,12 @@ final class FakePhrameClientTest extends TestCase
             idempotencyKey: 'key-create-1',
         );
         self::assertFalse($created->dryRun);
+        self::assertFalse($created->meta['dry_run']);
         self::assertNotNull($created->resource);
         self::assertSame('article-1', $created->resource->id);
         self::assertSame('draft', $created->resource->state());
+        self::assertSame('rev-1', $created->resource->revisionId());
+        self::assertSame('Hello World', $created->resource->displayLabel());
 
         // Dry-run update makes zero state changes
         $dryUpdate = $client->content()->update(
@@ -406,7 +426,12 @@ final class FakePhrameClientTest extends TestCase
             dryRun: true,
         );
         self::assertTrue($dryUpdate->dryRun);
-        self::assertSame('Preview Title', $dryUpdate->resource?->string('title'));
+        self::assertTrue($dryUpdate->meta['dry_run']);
+        self::assertArrayNotHasKey('dryRun', $dryUpdate->meta);
+        self::assertNotNull($dryUpdate->resource);
+        self::assertSame('Preview Title', $dryUpdate->resource->string('title'));
+        self::assertSame('rev-2', $dryUpdate->resource->revisionId());
+        self::assertSame('Preview Title', $dryUpdate->resource->displayLabel());
         self::assertSame('Hello World', $client->content()->get('node', 'article', 'article-1')->resource->string('title'));
         self::assertCount(1, $client->recordedMutations());
 
@@ -420,7 +445,11 @@ final class FakePhrameClientTest extends TestCase
             idempotencyKey: 'key-update-1',
         );
         self::assertFalse($updated->dryRun);
-        self::assertSame('Updated Title', $updated->resource?->string('title'));
+        self::assertFalse($updated->meta['dry_run']);
+        self::assertNotNull($updated->resource);
+        self::assertSame('Updated Title', $updated->resource->string('title'));
+        self::assertSame('rev-2', $updated->resource->revisionId());
+        self::assertSame('Updated Title', $updated->resource->displayLabel());
         self::assertSame('Updated Title', $client->content()->get('node', 'article', 'article-1')->resource->string('title'));
 
         // Dry-run transition makes zero state changes
@@ -432,6 +461,10 @@ final class FakePhrameClientTest extends TestCase
             dryRun: true,
         );
         self::assertTrue($dryTransition->dryRun);
+        self::assertTrue($dryTransition->meta['dry_run']);
+        self::assertArrayNotHasKey('dryRun', $dryTransition->meta);
+        self::assertNotNull($dryTransition->resource);
+        self::assertSame('rev-3', $dryTransition->resource->revisionId());
         self::assertSame(['state' => ['before' => 'draft', 'after' => 'published']], $dryTransition->diff);
         self::assertSame('draft', $client->content()->get('node', 'article', 'article-1')->resource->state());
 
@@ -445,7 +478,10 @@ final class FakePhrameClientTest extends TestCase
             idempotencyKey: 'key-transition-1',
         );
         self::assertFalse($transitioned->dryRun);
-        self::assertSame('published', $transitioned->resource?->state());
+        self::assertFalse($transitioned->meta['dry_run']);
+        self::assertNotNull($transitioned->resource);
+        self::assertSame('published', $transitioned->resource->state());
+        self::assertSame('rev-3', $transitioned->resource->revisionId());
         self::assertSame('published', $client->content()->get('node', 'article', 'article-1')->resource->state());
 
         // Revisions recorded for create + update + transition (newest-first)
@@ -454,6 +490,7 @@ final class FakePhrameClientTest extends TestCase
         self::assertSame('rev-3', $revisions[0]->revisionId);
         self::assertSame('published', $revisions[0]->state);
         self::assertSame('Publish article', $revisions[0]->logMessage);
+        self::assertSame('2026-01-01T00:00:00+00:00', $revisions[0]->createdAt);
         self::assertSame('rev-2', $revisions[1]->revisionId);
         self::assertSame('Refined headline', $revisions[1]->logMessage);
         self::assertSame('rev-1', $revisions[2]->revisionId);
@@ -464,6 +501,9 @@ final class FakePhrameClientTest extends TestCase
         $dryDelete = $client->content()->delete('node', 'article', 'article-1', dryRun: true);
         self::assertTrue($dryDelete->dryRun);
         self::assertNull($dryDelete->resource);
+        self::assertSame('article-1', $dryDelete->meta['id']);
+        self::assertTrue($dryDelete->meta['dry_run']);
+        self::assertArrayNotHasKey('dryRun', $dryDelete->meta);
         self::assertFalse($dryDelete->meta['deleted']);
         self::assertSame('article-1', $client->content()->get('node', 'article', 'article-1')->resource->id);
 
@@ -471,6 +511,8 @@ final class FakePhrameClientTest extends TestCase
         $deleted = $client->content()->delete('node', 'article', 'article-1', idempotencyKey: 'key-delete-1');
         self::assertFalse($deleted->dryRun);
         self::assertNull($deleted->resource);
+        self::assertSame('article-1', $deleted->meta['id']);
+        self::assertFalse($deleted->meta['dry_run']);
         self::assertTrue($deleted->meta['deleted']);
         self::assertSame([], $client->content()->list('node', 'article')->items);
 
@@ -560,6 +602,11 @@ final class FakePhrameClientTest extends TestCase
         $drySet = $client->configs()->set('site.settings', ['name' => 'Preview'], dryRun: true);
         self::assertTrue($drySet->dryRun);
         self::assertTrue($drySet->changed);
+        self::assertNull($drySet->snapshotId);
+        self::assertTrue($drySet->meta['dry_run']);
+        self::assertArrayNotHasKey('dryRun', $drySet->meta);
+        self::assertNull($drySet->meta['snapshot_id']);
+        self::assertArrayNotHasKey('snapshotId', $drySet->meta);
         self::assertSame(['name' => 'Phrame'], $client->configs()->get('site.settings')->data);
         self::assertSame([], $client->recordedMutations());
 
@@ -568,18 +615,24 @@ final class FakePhrameClientTest extends TestCase
         self::assertFalse($updated->dryRun);
         self::assertTrue($updated->changed);
         self::assertFalse($updated->deleted);
+        self::assertSame('snap-1', $updated->snapshotId);
+        self::assertFalse($updated->meta['dry_run']);
+        self::assertSame('snap-1', $updated->meta['snapshot_id']);
         self::assertNotNull($updated->diff);
         self::assertCount(1, $updated->diff->updated);
         self::assertSame(['name' => 'Phrame Pro'], $client->configs()->get('site.settings')->data);
 
-        // Live set identical data -> changed = false, empty diff
+        // Live set identical data -> changed = false, empty diff, no snapshot
         $noop = $client->configs()->set('site.settings', ['name' => 'Phrame Pro']);
         self::assertFalse($noop->changed);
+        self::assertNull($noop->snapshotId);
+        self::assertNull($noop->meta['snapshot_id']);
         self::assertTrue($noop->diff?->empty);
 
         // Live set new config
         $created = $client->configs()->set('site.analytics', ['enabled' => true]);
         self::assertTrue($created->changed);
+        self::assertSame('snap-2', $created->snapshotId);
         self::assertNotNull($created->diff);
         self::assertCount(1, $created->diff->created);
 
@@ -588,6 +641,11 @@ final class FakePhrameClientTest extends TestCase
         self::assertTrue($dryDelete->dryRun);
         self::assertFalse($dryDelete->changed);
         self::assertFalse($dryDelete->deleted);
+        self::assertNull($dryDelete->snapshotId);
+        self::assertSame('site.theme', $dryDelete->meta['name']);
+        self::assertTrue($dryDelete->meta['dry_run']);
+        self::assertArrayNotHasKey('dryRun', $dryDelete->meta);
+        self::assertNull($dryDelete->meta['snapshot_id']);
         self::assertFalse($dryDelete->meta['changed']);
         self::assertFalse($dryDelete->meta['deleted']);
         self::assertSame(['active' => 'default'], $client->configs()->get('site.theme')->data);
@@ -597,6 +655,10 @@ final class FakePhrameClientTest extends TestCase
         self::assertFalse($deleted->dryRun);
         self::assertTrue($deleted->changed);
         self::assertTrue($deleted->deleted);
+        self::assertSame('snap-3', $deleted->snapshotId);
+        self::assertSame('site.theme', $deleted->meta['name']);
+        self::assertFalse($deleted->meta['dry_run']);
+        self::assertSame('snap-3', $deleted->meta['snapshot_id']);
         self::assertTrue($deleted->meta['changed']);
         self::assertTrue($deleted->meta['deleted']);
 
@@ -814,5 +876,71 @@ final class FakePhrameClientTest extends TestCase
             ['n10_2', 'n10', 'n2_5', 'n2', 'n1_5'],
             array_map(static fn(ResourceObject $r): string => $r->id, $desc->items),
         );
+    }
+
+    public function testFakeContentPreservesExplicitSystemAttributesAndFallsBackDisplayLabel(): void
+    {
+        $client = new FakePhrameClient();
+
+        $created = $client->content()->create(
+            entityType: 'node',
+            bundle: 'article',
+            fields: [
+                'title' => '',
+                'created_at' => '2026-05-01T08:00:00+00:00',
+                'updated_at' => '2026-05-01T09:00:00+00:00',
+                'created_by' => 'usr_custom',
+                'updated_by' => 'usr_custom',
+            ],
+            id: 'art_custom_meta',
+        );
+
+        self::assertNotNull($created->resource);
+        self::assertSame('2026-05-01T08:00:00+00:00', $created->resource->createdAt());
+        self::assertSame('2026-05-01T09:00:00+00:00', $created->resource->updatedAt());
+        self::assertSame('usr_custom', $created->resource->createdBy());
+        self::assertSame('usr_custom', $created->resource->updatedBy());
+        self::assertSame('art_custom_meta', $created->resource->displayLabel());
+
+        $updatedWithCustom = $client->content()->update(
+            entityType: 'node',
+            bundle: 'article',
+            id: 'art_custom_meta',
+            fields: [
+                'updated_at' => '2026-05-02T10:00:00+00:00',
+                'updated_by' => 'usr_editor',
+            ],
+        );
+
+        self::assertNotNull($updatedWithCustom->resource);
+        self::assertSame('2026-05-01T08:00:00+00:00', $updatedWithCustom->resource->createdAt());
+        self::assertSame('2026-05-02T10:00:00+00:00', $updatedWithCustom->resource->updatedAt());
+        self::assertSame('usr_custom', $updatedWithCustom->resource->createdBy());
+        self::assertSame('usr_editor', $updatedWithCustom->resource->updatedBy());
+        self::assertSame('art_custom_meta', $updatedWithCustom->resource->displayLabel());
+
+        $updatedDefault = $client->content()->update(
+            entityType: 'node',
+            bundle: 'article',
+            id: 'art_custom_meta',
+            fields: ['title' => 'Named Now'],
+        );
+
+        self::assertNotNull($updatedDefault->resource);
+        self::assertSame('2026-01-01T00:00:00+00:00', $updatedDefault->resource->updatedAt());
+        self::assertSame('fake-actor', $updatedDefault->resource->updatedBy());
+        self::assertSame('Named Now', $updatedDefault->resource->displayLabel());
+
+        $transitioned = $client->content()->transition(
+            entityType: 'node',
+            bundle: 'article',
+            id: 'art_custom_meta',
+            targetState: 'published',
+        );
+
+        self::assertNotNull($transitioned->resource);
+        self::assertSame('2026-01-01T00:00:00+00:00', $transitioned->resource->updatedAt());
+        self::assertSame('fake-actor', $transitioned->resource->updatedBy());
+        self::assertSame('Named Now', $transitioned->resource->displayLabel());
     }
 }

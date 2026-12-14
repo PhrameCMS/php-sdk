@@ -7,36 +7,36 @@
       "slug": "release-notes-0-2",
       "featured": false,
       "state": "draft",
-      "createdAt": "2026-03-15T10:00:00+00:00",
-      "updatedAt": "2026-03-15T10:00:00+00:00",
-      "createdBy": "usr_editor",
-      "updatedBy": "usr_editor"
+      "created_at": "2026-03-15T10:00:00+00:00",
+      "updated_at": "2026-03-15T10:00:00+00:00",
+      "created_by": "usr_editor",
+      "updated_by": "usr_editor"
     },
     "meta": {
-      "revisionId": "rev_dry_run_preview",
-      "displayLabel": "Release Notes 0.2"
+      "revision_id": "rev_dry_run_preview",
+      "display_label": "Release Notes 0.2"
     }
   },
   "meta": {
-    "dryRun": true,
+    "dry_run": true,
     "diff": {
       "before": null,
       "after": {
         "id": "ent_dry_run_preview",
-        "entityType": "node",
+        "entity_type": "node",
         "bundle": "article",
-        "revisionId": "rev_dry_run_preview",
+        "revision_id": "rev_dry_run_preview",
         "state": "draft",
-        "displayLabel": "Release Notes 0.2",
+        "display_label": "Release Notes 0.2",
         "fields": {
           "title": "Release Notes 0.2",
           "slug": "release-notes-0-2",
           "featured": false
         },
-        "createdAt": "2026-03-15T10:00:00+00:00",
-        "updatedAt": "2026-03-15T10:00:00+00:00",
-        "createdBy": "usr_editor",
-        "updatedBy": "usr_editor"
+        "created_at": "2026-03-15T10:00:00+00:00",
+        "updated_at": "2026-03-15T10:00:00+00:00",
+        "created_by": "usr_editor",
+        "updated_by": "usr_editor"
       }
     }
   }

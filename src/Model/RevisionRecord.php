@@ -55,15 +55,15 @@ final readonly class RevisionRecord
 
         return new self(
             revisionId: $resource->id,
-            entityId: self::extractString($attrs, 'entityId'),
-            entityType: self::extractString($attrs, 'entityType'),
+            entityId: self::extractString($attrs, 'entity_id'),
+            entityType: self::extractString($attrs, 'entity_type'),
             bundle: self::extractString($attrs, 'bundle'),
             state: self::extractString($attrs, 'state'),
             fields: $fields,
-            logMessage: self::extractString($attrs, 'logMessage'),
-            actorId: self::extractString($attrs, 'actorId'),
-            actorType: self::extractString($attrs, 'actorType'),
-            createdAt: self::extractString($attrs, 'createdAt'),
+            logMessage: self::extractString($attrs, 'log_message'),
+            actorId: self::extractString($attrs, 'actor_id'),
+            actorType: self::extractString($attrs, 'actor_type'),
+            createdAt: self::extractString($attrs, 'created_at'),
         );
     }
 

@@ -135,12 +135,50 @@ final readonly class ResourceObject
 
     public function createdAt(): ?string
     {
-        return $this->nullableString('createdAt');
+        return $this->nullableString('created_at');
     }
 
     public function updatedAt(): ?string
     {
-        return $this->nullableString('updatedAt');
+        return $this->nullableString('updated_at');
+    }
+
+    public function createdBy(): ?string
+    {
+        return $this->nullableString('created_by');
+    }
+
+    public function updatedBy(): ?string
+    {
+        return $this->nullableString('updated_by');
+    }
+
+    public function revisionId(): ?string
+    {
+        return $this->nullableMetaString('revision_id');
+    }
+
+    public function displayLabel(): ?string
+    {
+        return $this->nullableMetaString('display_label');
+    }
+
+    private function nullableMetaString(string $key): ?string
+    {
+        if (!array_key_exists($key, $this->meta) || $this->meta[$key] === null) {
+            return null;
+        }
+
+        $value = $this->meta[$key];
+        if (!is_string($value)) {
+            throw new UnexpectedValueException(sprintf(
+                'Meta "%s" must be a string or null, got %s.',
+                $key,
+                get_debug_type($value),
+            ));
+        }
+
+        return $value;
     }
 
     private function requireAttribute(string $key): mixed

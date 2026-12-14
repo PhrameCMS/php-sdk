@@ -186,6 +186,10 @@ final class HttpTransportTest extends TestCase
                 ['path' => 'attributes.title', 'message' => 'Required field missing.', 'keyword' => 'required'],
                 ['path' => 'attributes.slug', 'message' => 'Invalid pattern.', 'rule' => 'pattern'],
             ],
+            'errors_by_path' => [
+                'attributes.title' => ['Required field missing.'],
+                'attributes.slug' => ['Invalid pattern.'],
+            ],
         ]);
 
         $transport = $this->createTransport($stub, new ClientConfig('https://cms.example.test'));
@@ -200,6 +204,10 @@ final class HttpTransportTest extends TestCase
             self::assertSame('required', $e->issues()[0]->rule);
             self::assertSame('attributes.slug', $e->issues()[1]->path);
             self::assertSame('pattern', $e->issues()[1]->rule);
+            self::assertSame([
+                'attributes.title' => ['Required field missing.'],
+                'attributes.slug' => ['Invalid pattern.'],
+            ], $e->errorsByPath());
         }
     }
 

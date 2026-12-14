@@ -169,8 +169,8 @@ final class ConfigClientTest extends TestCase
                 ],
                 'meta' => [
                     'changed' => true,
-                    'dryRun' => true,
-                    'snapshotId' => null,
+                    'dry_run' => true,
+                    'snapshot_id' => null,
                     'diff' => [
                         'created' => [],
                         'updated' => [
@@ -246,8 +246,8 @@ final class ConfigClientTest extends TestCase
             ],
             'meta' => [
                 'changed' => true,
-                'dryRun' => false,
-                'snapshotId' => 'snap_001',
+                'dry_run' => false,
+                'snapshot_id' => 'snap_001',
                 'diff' => null,
             ],
         ]);
@@ -289,8 +289,8 @@ final class ConfigClientTest extends TestCase
             ],
             'meta' => [
                 'changed' => true,
-                'dryRun' => false,
-                'snapshotId' => 'snap_empty',
+                'dry_run' => false,
+                'snapshot_id' => 'snap_empty',
                 'diff' => null,
             ],
         ]);
@@ -312,8 +312,8 @@ final class ConfigClientTest extends TestCase
             'meta' => [
                 'name' => 'site.theme',
                 'deleted' => false,
-                'dryRun' => true,
-                'snapshotId' => null,
+                'dry_run' => true,
+                'snapshot_id' => null,
                 'diff' => [
                     'created' => [],
                     'updated' => [],
@@ -327,8 +327,8 @@ final class ConfigClientTest extends TestCase
             'data' => null,
             'meta' => [
                 'deleted' => true,
-                'dryRun' => false,
-                'snapshotId' => 'snap_002',
+                'dry_run' => false,
+                'snapshot_id' => 'snap_002',
                 'diff' => [
                     'created' => [],
                     'updated' => [],
@@ -603,8 +603,8 @@ final class ConfigClientTest extends TestCase
                 'name' => 'meta.config',
                 'deleted' => 'yes',
                 'changed' => 'yes',
-                'dryRun' => 1,
-                'snapshotId' => '',
+                'dry_run' => 1,
+                'snapshot_id' => '',
             ],
         ]), 'fallback.config');
         self::assertSame('meta.config', $fromMeta->name);

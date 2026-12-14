@@ -12,10 +12,10 @@
         "author": "auth_01",
         "tags": ["tag_php", "tag_api"],
         "state": "published",
-        "createdAt": "2026-03-10T09:15:00+00:00",
-        "updatedAt": "2026-03-12T14:30:00+00:00",
-        "createdBy": "usr_editor",
-        "updatedBy": "usr_editor"
+        "created_at": "2026-03-10T09:15:00+00:00",
+        "updated_at": "2026-03-12T14:30:00+00:00",
+        "created_by": "usr_editor",
+        "updated_by": "usr_editor"
       },
       "relationships": {
         "author": {
@@ -38,8 +38,8 @@
         }
       },
       "meta": {
-        "revisionId": "rev_03_b",
-        "displayLabel": "Headless PHP with PhrameCMS"
+        "revision_id": "rev_03_b",
+        "display_label": "Headless PHP with PhrameCMS"
       }
     },
     {
@@ -54,10 +54,10 @@
         "author": "auth_01",
         "tags": ["tag_api"],
         "state": "published",
-        "createdAt": "2026-03-08T11:00:00+00:00",
-        "updatedAt": "2026-03-08T11:00:00+00:00",
-        "createdBy": "usr_editor",
-        "updatedBy": "usr_editor"
+        "created_at": "2026-03-08T11:00:00+00:00",
+        "updated_at": "2026-03-08T11:00:00+00:00",
+        "created_by": "usr_editor",
+        "updated_by": "usr_editor"
       },
       "relationships": {
         "author": {
@@ -76,8 +76,8 @@
         }
       },
       "meta": {
-        "revisionId": "rev_04_a",
-        "displayLabel": "Schema-Driven Workflows"
+        "revision_id": "rev_04_a",
+        "display_label": "Schema-Driven Workflows"
       }
     }
   ],
@@ -89,14 +89,14 @@
         "display_name": "Ada Lovelace",
         "bio": "Principal systems architect.",
         "state": "published",
-        "createdAt": "2026-01-15T08:00:00+00:00",
-        "updatedAt": "2026-02-01T10:00:00+00:00",
-        "createdBy": "usr_admin",
-        "updatedBy": "usr_admin"
+        "created_at": "2026-01-15T08:00:00+00:00",
+        "updated_at": "2026-02-01T10:00:00+00:00",
+        "created_by": "usr_admin",
+        "updated_by": "usr_admin"
       },
       "meta": {
-        "revisionId": "rev_auth_01",
-        "displayLabel": "Ada Lovelace"
+        "revision_id": "rev_auth_01",
+        "display_label": "Ada Lovelace"
       }
     },
     {
@@ -106,14 +106,14 @@
         "name": "PHP 8.5",
         "slug": "php-8-5",
         "state": "published",
-        "createdAt": "2026-01-10T08:00:00+00:00",
-        "updatedAt": "2026-01-10T08:00:00+00:00",
-        "createdBy": "usr_admin",
-        "updatedBy": "usr_admin"
+        "created_at": "2026-01-10T08:00:00+00:00",
+        "updated_at": "2026-01-10T08:00:00+00:00",
+        "created_by": "usr_admin",
+        "updated_by": "usr_admin"
       },
       "meta": {
-        "revisionId": "rev_tag_php",
-        "displayLabel": "PHP 8.5"
+        "revision_id": "rev_tag_php",
+        "display_label": "PHP 8.5"
       }
     },
     {
@@ -123,14 +123,14 @@
         "name": "JSON:API",
         "slug": "json-api",
         "state": "published",
-        "createdAt": "2026-01-10T08:05:00+00:00",
-        "updatedAt": "2026-01-10T08:05:00+00:00",
-        "createdBy": "usr_admin",
-        "updatedBy": "usr_admin"
+        "created_at": "2026-01-10T08:05:00+00:00",
+        "updated_at": "2026-01-10T08:05:00+00:00",
+        "created_by": "usr_admin",
+        "updated_by": "usr_admin"
       },
       "meta": {
-        "revisionId": "rev_tag_api",
-        "displayLabel": "JSON:API"
+        "revision_id": "rev_tag_api",
+        "display_label": "JSON:API"
       }
     }
   ],
@@ -140,10 +140,10 @@
     "offset": 2
   },
   "links": {
-    "self": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-createdAt&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=2",
-    "first": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-createdAt&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=0",
-    "prev": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-createdAt&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=0",
-    "next": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-createdAt&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=4",
-    "last": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-createdAt&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=4"
+    "self": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-created_at&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=2",
+    "first": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-created_at&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=0",
+    "prev": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-created_at&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=0",
+    "next": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-created_at&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=4",
+    "last": "/api/v1/content/node/article?filter%5Bstate%5D=published&sort=-created_at&include=author%2Ctags&page%5Blimit%5D=2&page%5Boffset%5D=4"
   }
 }

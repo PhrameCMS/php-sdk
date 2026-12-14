@@ -1,0 +1,11 @@
+{
+  "type": "https://phramecms.dev/problems/method-not-allowed",
+  "title": "Method Not Allowed",
+  "status": 405,
+  "detail": "HTTP method \"DELETE\" is not allowed for \"/api/v1/content/node/article\".",
+  "instance": "/api/v1/content/node/article",
+  "allowed_methods": [
+    "GET",
+    "POST"
+  ]
+}

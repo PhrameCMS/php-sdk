@@ -77,7 +77,7 @@ final class ApiPayloadContractTest extends TestCase
         $client = $this->createClient($stub);
         $query = ContentQuery::create()
             ->filter('state', 'published')
-            ->sort('-createdAt')
+            ->sort('-created_at')
             ->include('author', 'tags')
             ->limit(2)
             ->offset(2);
@@ -100,8 +100,12 @@ final class ApiPayloadContractTest extends TestCase
         self::assertSame('published', $first->state());
         self::assertSame('2026-03-10T09:15:00+00:00', $first->createdAt());
         self::assertSame('2026-03-12T14:30:00+00:00', $first->updatedAt());
-        self::assertSame('usr_editor', $first->string('createdBy'));
-        self::assertSame('usr_editor', $first->string('updatedBy'));
+        self::assertSame('usr_editor', $first->createdBy());
+        self::assertSame('usr_editor', $first->updatedBy());
+        self::assertSame('rev_03_b', $first->revisionId());
+        self::assertSame('Headless PHP with PhrameCMS', $first->displayLabel());
+        self::assertSame('usr_editor', $first->string('created_by'));
+        self::assertSame('usr_editor', $first->string('updated_by'));
         self::assertSame([
             'author' => [
                 'data' => ['type' => 'profile--author', 'id' => 'auth_01'],
@@ -114,8 +118,8 @@ final class ApiPayloadContractTest extends TestCase
             ],
         ], $first->relationships);
         self::assertSame([
-            'revisionId' => 'rev_03_b',
-            'displayLabel' => 'Headless PHP with PhrameCMS',
+            'revision_id' => 'rev_03_b',
+            'display_label' => 'Headless PHP with PhrameCMS',
         ], $first->meta);
 
         $second = $collection->items[1];
@@ -127,7 +131,8 @@ final class ApiPayloadContractTest extends TestCase
         $author = $collection->findIncluded('profile--author', 'auth_01');
         self::assertNotNull($author);
         self::assertSame('Ada Lovelace', $author->string('display_name'));
-        self::assertSame('rev_auth_01', $author->meta['revisionId']);
+        self::assertSame('rev_auth_01', $author->revisionId());
+        self::assertSame('rev_auth_01', $author->meta['revision_id']);
 
         $phpTag = $collection->findIncluded('taxonomy_term--tag', 'tag_php');
         self::assertNotNull($phpTag);
@@ -143,7 +148,7 @@ final class ApiPayloadContractTest extends TestCase
         self::assertSame(2, $collection->meta->offset);
         self::assertSame([], $collection->meta->extra);
 
-        $baseQuery = 'filter%5Bstate%5D=published&sort=-createdAt&include=author%2Ctags';
+        $baseQuery = 'filter%5Bstate%5D=published&sort=-created_at&include=author%2Ctags';
         self::assertSame('/api/v1/content/node/article?' . $baseQuery . '&page%5Blimit%5D=2&page%5Boffset%5D=2', $collection->links->self);
         self::assertSame('/api/v1/content/node/article?' . $baseQuery . '&page%5Blimit%5D=2&page%5Boffset%5D=0', $collection->links->first);
         self::assertSame('/api/v1/content/node/article?' . $baseQuery . '&page%5Blimit%5D=2&page%5Boffset%5D=0', $collection->links->prev);
@@ -176,15 +181,18 @@ final class ApiPayloadContractTest extends TestCase
                 'data' => ['type' => 'profile--author', 'id' => 'auth_01'],
             ],
         ], $resource->relationships);
-        self::assertSame('rev_03_b', $resource->meta['revisionId']);
-        self::assertSame('Headless PHP with PhrameCMS', $resource->meta['displayLabel']);
+        self::assertSame('rev_03_b', $resource->revisionId());
+        self::assertSame('Headless PHP with PhrameCMS', $resource->displayLabel());
+        self::assertSame('rev_03_b', $resource->meta['revision_id']);
+        self::assertSame('Headless PHP with PhrameCMS', $resource->meta['display_label']);
 
         self::assertCount(1, $document->included);
         $author = $document->findIncluded('profile--author', 'auth_01');
         self::assertNotNull($author);
         self::assertSame('Ada Lovelace', $author->string('display_name'));
         self::assertSame('Principal systems architect.', $author->string('bio'));
-        self::assertSame('rev_auth_01', $author->meta['revisionId']);
+        self::assertSame('rev_auth_01', $author->revisionId());
+        self::assertSame('rev_auth_01', $author->meta['revision_id']);
         self::assertNull($document->findIncluded('profile--author', 'missing'));
 
         self::assertSame(['self' => '/api/v1/content/node/article/art_03'], $document->links);
@@ -263,15 +271,16 @@ final class ApiPayloadContractTest extends TestCase
         self::assertSame('ent_dry_run_preview', $result->resource->id);
         self::assertSame('Release Notes 0.2', $result->resource->string('title'));
         self::assertSame('draft', $result->resource->state());
-        self::assertSame('rev_dry_run_preview', $result->resource->meta['revisionId']);
+        self::assertSame('rev_dry_run_preview', $result->resource->revisionId());
+        self::assertSame('rev_dry_run_preview', $result->resource->meta['revision_id']);
 
         self::assertIsArray($result->diff);
         self::assertNull($result->diff['before']);
         self::assertIsArray($result->diff['after']);
         self::assertSame('ent_dry_run_preview', $result->diff['after']['id']);
-        self::assertSame('node', $result->diff['after']['entityType']);
+        self::assertSame('node', $result->diff['after']['entity_type']);
         self::assertSame('article', $result->diff['after']['bundle']);
-        self::assertTrue($result->meta['dryRun']);
+        self::assertTrue($result->meta['dry_run']);
 
         $request = $stub->lastRequest();
         self::assertSame('POST', $request->getMethod());
@@ -591,6 +600,41 @@ final class ApiPayloadContractTest extends TestCase
             self::assertSame('fields.slug', $issues[1]->path);
             self::assertSame('String does not match pattern "^[a-z0-9-]+$".', $issues[1]->message);
             self::assertSame('pattern', $issues[1]->rule);
+
+            self::assertSame([
+                'fields.title' => ['The property "title" is required.'],
+                'fields.slug' => ['String does not match pattern "^[a-z0-9-]+$".'],
+            ], $e->errorsByPath());
+            self::assertSame($e->errorsByPath(), $e->problem()->errorsByPath);
+        }
+    }
+
+    public function testProblem405ContractMapsToApiExceptionWithAllowedMethods(): void
+    {
+        $stub = new StubPsr18Client();
+        $stub->queueResponse(
+            status: 405,
+            body: $this->loadFixture('problem-405.json'),
+            headers: [
+                'Content-Type' => 'application/problem+json',
+                'Allow' => 'GET, POST',
+                'X-Correlation-Id' => 'corr-405',
+            ],
+        );
+
+        $client = $this->createClient($stub);
+
+        try {
+            $client->transport()->request('DELETE', '/api/v1/content/node/article');
+            self::fail('Expected ApiException.');
+        } catch (ApiException $e) {
+            self::assertSame(ApiException::class, $e::class);
+            self::assertSame(405, $e->statusCode());
+            self::assertSame('corr-405', $e->correlationId());
+            self::assertSame('https://phramecms.dev/problems/method-not-allowed', $e->problem()->type);
+            self::assertSame('Method Not Allowed', $e->problem()->title);
+            self::assertSame(['GET', 'POST'], $e->problem()->allowedMethods);
+            self::assertSame([], $e->problem()->extensions);
         }
     }
 

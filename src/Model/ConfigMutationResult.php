@@ -54,9 +54,9 @@ final readonly class ConfigMutationResult
 
         $deleted = is_bool($meta['deleted'] ?? null) ? $meta['deleted'] : false;
         $changed = is_bool($meta['changed'] ?? null) ? $meta['changed'] : $deleted;
-        $dryRun = is_bool($meta['dryRun'] ?? null) ? $meta['dryRun'] : false;
+        $dryRun = is_bool($meta['dry_run'] ?? null) ? $meta['dry_run'] : false;
 
-        $rawSnapshotId = $meta['snapshotId'] ?? null;
+        $rawSnapshotId = $meta['snapshot_id'] ?? null;
         $snapshotId = is_string($rawSnapshotId) && $rawSnapshotId !== '' ? $rawSnapshotId : null;
 
         $diff = is_array($meta['diff'] ?? null)

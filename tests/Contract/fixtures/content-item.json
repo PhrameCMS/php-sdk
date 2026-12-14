@@ -11,10 +11,10 @@
       "author": "auth_01",
       "tags": ["tag_php", "tag_api"],
       "state": "published",
-      "createdAt": "2026-03-10T09:15:00+00:00",
-      "updatedAt": "2026-03-12T14:30:00+00:00",
-      "createdBy": "usr_editor",
-      "updatedBy": "usr_editor"
+      "created_at": "2026-03-10T09:15:00+00:00",
+      "updated_at": "2026-03-12T14:30:00+00:00",
+      "created_by": "usr_editor",
+      "updated_by": "usr_editor"
     },
     "relationships": {
       "author": {
@@ -25,8 +25,8 @@
       }
     },
     "meta": {
-      "revisionId": "rev_03_b",
-      "displayLabel": "Headless PHP with PhrameCMS"
+      "revision_id": "rev_03_b",
+      "display_label": "Headless PHP with PhrameCMS"
     }
   },
   "included": [
@@ -37,14 +37,14 @@
         "display_name": "Ada Lovelace",
         "bio": "Principal systems architect.",
         "state": "published",
-        "createdAt": "2026-01-15T08:00:00+00:00",
-        "updatedAt": "2026-02-01T10:00:00+00:00",
-        "createdBy": "usr_admin",
-        "updatedBy": "usr_admin"
+        "created_at": "2026-01-15T08:00:00+00:00",
+        "updated_at": "2026-02-01T10:00:00+00:00",
+        "created_by": "usr_admin",
+        "updated_by": "usr_admin"
       },
       "meta": {
-        "revisionId": "rev_auth_01",
-        "displayLabel": "Ada Lovelace"
+        "revision_id": "rev_auth_01",
+        "display_label": "Ada Lovelace"
       }
     }
   ],
