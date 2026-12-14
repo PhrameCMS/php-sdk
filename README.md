@@ -245,6 +245,11 @@ foreach ($collection->items as $article) {
     $summary = $article->nullableString('summary');
     $readingTime = $article->int('reading_time');
     $state = $article->state();
+    $createdAt = $article->createdAt();       // ISO-8601 string or null
+    $createdBy = $article->createdBy();       // actor ID or null (redacted for anonymous reads)
+    $updatedBy = $article->updatedBy();       // actor ID or null (redacted for anonymous reads)
+    $revisionId = $article->revisionId();     // meta.revision_id or null
+    $displayLabel = $article->displayLabel(); // meta.display_label or null
 
     // Resolve included relationships via findIncluded()
     $authorPointer = $article->relationships['author']['data'] ?? null;
@@ -487,7 +492,8 @@ All SDK exceptions implement `PhrameCms\Sdk\Exception\PhrameException`. Non-2xx 
 | `403` | `AuthorizationException` | Authenticated actor lacks required permission |
 | `404` | `NotFoundException` | Entity, config, bundle, or route not found |
 | `409` | `ConflictException` | Duplicate ID or schema/resource conflict |
-| `422` | `ValidationException` | Schema/payload errors via `$e->issues()` (`list<ValidationIssue>`) |
+| `422` | `ValidationException` | Schema/payload errors via `$e->issues()` (`list<ValidationIssue>`) and `$e->errorsByPath()` (`array<string, list<string>>`, mirroring `$e->problem()->errorsByPath`) |
+| `405` | `ApiException` | Method not allowed; permitted HTTP verbs exposed via `$e->problem()->allowedMethods` (`list<string>`) |
 | Other `4xx` / `5xx` | `ApiException` | Base class for all HTTP API error responses |
 | Network / JSON errors | `TransportException` | PSR-18 client failures or malformed JSON payloads |
 
@@ -514,6 +520,8 @@ try {
     foreach ($e->issues() as $issue) {
         echo sprintf("[%s] %s (%s)\n", $issue->path, $issue->message, $issue->rule ?? 'validation');
     }
+    // Or grouped by field path from RFC 9457 "errors_by_path" ($e->problem()->errorsByPath)
+    $slugErrors = $e->errorsByPath()['slug'] ?? [];
     echo 'Correlation ID: ' . ($e->correlationId() ?? 'n/a') . PHP_EOL;
 } catch (AuthenticationException $e) {
     // 401 — refresh or verify PHRAME_API_TOKEN
@@ -524,7 +532,10 @@ try {
 } catch (ConflictException $e) {
     // 409 — duplicate ID or conflicting state
 } catch (ApiException $e) {
-    // Other 4xx / 5xx API errors (e.g. 500 Internal Server Error)
+    // Other 4xx / 5xx API errors (e.g. 405 Method Not Allowed or 500 Internal Server Error)
+    if ($e->statusCode() === 405 && $e->problem()->allowedMethods !== []) {
+        echo 'Allowed methods: ' . implode(', ', $e->problem()->allowedMethods) . PHP_EOL;
+    }
     error_log(sprintf(
         'PhrameCMS error %d (%s): %s [correlation=%s]',
         $e->statusCode(),
