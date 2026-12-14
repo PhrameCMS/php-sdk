@@ -41,7 +41,7 @@ final class SchemaClientTest extends TestCase
                         'type' => 'entity-schema',
                         'id' => 'node.article',
                         'attributes' => [
-                            'entityType' => 'node',
+                            'entity_type' => 'node',
                             'bundle' => 'article',
                             'schema' => [
                                 'type' => 'object',
@@ -56,7 +56,7 @@ final class SchemaClientTest extends TestCase
                         'type' => 'entity-schema',
                         'id' => 'profile.person',
                         'attributes' => [
-                            'entityType' => 'profile',
+                            'entity_type' => 'profile',
                             'bundle' => 'person',
                             'schema' => [
                                 'type' => 'object',
@@ -101,7 +101,7 @@ final class SchemaClientTest extends TestCase
                     'type' => 'entity-schema',
                     'id' => 'node/v1.article',
                     'attributes' => [
-                        'entityType' => 'node/v1',
+                        'entity_type' => 'node/v1',
                         'bundle' => 'article',
                         'schema' => ['type' => 'object'],
                     ],
@@ -134,7 +134,7 @@ final class SchemaClientTest extends TestCase
                     'type' => 'entity-schema',
                     'id' => 'profile.person',
                     'attributes' => [
-                        'entityType' => 'profile',
+                        'entity_type' => 'profile',
                         'bundle' => 'person/v1',
                         'schema' => [
                             'type' => 'object',
@@ -303,7 +303,7 @@ final class SchemaClientTest extends TestCase
         $stub->queueJson(200, ['data' => ['id' => '']]);
         $stub->queueJson(200, ['data' => ['id' => 'node.article', 'attributes' => 'invalid']]);
         $stub->queueJson(200, ['data' => ['id' => 'node.article', 'attributes' => ['bundle' => 'article']]]);
-        $stub->queueJson(200, ['data' => ['id' => 'node.article', 'attributes' => ['entityType' => 'node']]]);
+        $stub->queueJson(200, ['data' => ['id' => 'node.article', 'attributes' => ['entity_type' => 'node']]]);
 
         $client = $this->createClient($stub);
 

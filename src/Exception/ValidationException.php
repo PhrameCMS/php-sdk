@@ -35,4 +35,12 @@ final class ValidationException extends ApiException
     {
         return $this->issues;
     }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public function errorsByPath(): array
+    {
+        return $this->problem->errorsByPath;
+    }
 }

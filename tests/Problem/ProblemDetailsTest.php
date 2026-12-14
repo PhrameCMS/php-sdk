@@ -26,7 +26,15 @@ final class ProblemDetailsTest extends TestCase
                 ['path' => 'attributes.weight', 'message' => 'Must be an integer.', 'rule' => '', 'keyword' => 'type'],
                 ['message' => 'Root error without path.', 'keyword' => ''],
             ],
-            'allowedMethods' => ['GET', 'POST'],
+            'errors_by_path' => [
+                '' => ['Root error without path.'],
+                'attributes.slug' => ['Must be unique.', '', 123],
+                'attributes.empty' => ['', null],
+                'attributes.bad' => 'not-an-array',
+                0 => ['ignored-int-key'],
+            ],
+            'allowed_methods' => ['GET', '', 42, 'POST'],
+            'trace_id' => 'trace-123',
         ], 422, 'corr-abc');
 
         self::assertSame('https://phramecms.dev/problems/validation-error', $problem->type);
@@ -35,7 +43,12 @@ final class ProblemDetailsTest extends TestCase
         self::assertSame('Validation failed.', $problem->detail);
         self::assertSame('/api/v1/content/doc/guide', $problem->instance);
         self::assertSame('corr-abc', $problem->correlationId);
-        self::assertSame(['allowedMethods' => ['GET', 'POST']], $problem->extensions);
+        self::assertSame([
+            '' => ['Root error without path.'],
+            'attributes.slug' => ['Must be unique.'],
+        ], $problem->errorsByPath);
+        self::assertSame(['GET', 'POST'], $problem->allowedMethods);
+        self::assertSame(['trace_id' => 'trace-123'], $problem->extensions);
         self::assertCount(3, $problem->errors);
         self::assertEquals(new ValidationIssue('attributes.slug', 'Must be unique.', 'unique'), $problem->errors[0]);
         self::assertEquals(new ValidationIssue('attributes.weight', 'Must be an integer.', 'type'), $problem->errors[1]);
@@ -51,6 +64,8 @@ final class ProblemDetailsTest extends TestCase
             'detail' => '',
             'instance' => '',
             'errors' => 'invalid',
+            'errors_by_path' => 'invalid',
+            'allowed_methods' => 'invalid',
         ], 503, 'corr-fallback');
 
         self::assertSame('about:blank', $problem->type);
@@ -59,6 +74,9 @@ final class ProblemDetailsTest extends TestCase
         self::assertNull($problem->detail);
         self::assertNull($problem->instance);
         self::assertSame([], $problem->errors);
+        self::assertSame([], $problem->errorsByPath);
+        self::assertSame([], $problem->allowedMethods);
+        self::assertSame([], $problem->extensions);
         self::assertSame('corr-fallback', $problem->correlationId);
 
         self::assertSame(500, ProblemDetails::fromArray(['status' => 99], 500)->status);

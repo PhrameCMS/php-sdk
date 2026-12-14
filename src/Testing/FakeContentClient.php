@@ -23,6 +23,10 @@ use PhrameCms\Sdk\Query\ContentQuery;
 
 final class FakeContentClient implements ContentClientInterface
 {
+    private const string DEFAULT_TIMESTAMP = '2026-01-01T00:00:00+00:00';
+
+    private const string DEFAULT_ACTOR_ID = 'fake-actor';
+
     /** @var array<string, array<string, ResourceObject>> */
     private array $resources = [];
 
@@ -219,16 +223,37 @@ final class FakeContentClient implements ContentClientInterface
             $attributes['state'] = 'draft';
         }
 
+        if (!array_key_exists('created_at', $attributes)) {
+            $attributes['created_at'] = self::DEFAULT_TIMESTAMP;
+        }
+        if (!array_key_exists('updated_at', $attributes)) {
+            $attributes['updated_at'] = self::DEFAULT_TIMESTAMP;
+        }
+        if (!array_key_exists('created_by', $attributes)) {
+            $attributes['created_by'] = self::DEFAULT_ACTOR_ID;
+        }
+        if (!array_key_exists('updated_by', $attributes)) {
+            $attributes['updated_by'] = self::DEFAULT_ACTOR_ID;
+        }
+
+        $revisionId = sprintf('rev-%d', $dryRun ? $this->revisionSequence + 1 : ++$this->revisionSequence);
+        $displayLabel = self::resolveDisplayLabel($attributes, $resourceId);
+
         $resolvedState = is_string($attributes['state']) ? $attributes['state'] : 'draft';
         $resource = new ResourceObject(
             type: $type,
             id: $resourceId,
             attributes: $attributes,
+            meta: [
+                'revision_id' => $revisionId,
+                'display_label' => $displayLabel,
+            ],
         );
 
         if (!$dryRun) {
             $this->resources[$type][$resourceId] = $resource;
             $this->appendRevision(
+                $revisionId,
                 $trimmedEntityType,
                 $trimmedBundle,
                 $resourceId,
@@ -252,7 +277,7 @@ final class FakeContentClient implements ContentClientInterface
             resource: $resource,
             dryRun: $dryRun,
             diff: ['after' => $attributes],
-            meta: ['dryRun' => $dryRun],
+            meta: ['dry_run' => $dryRun],
         );
     }
 
@@ -274,18 +299,31 @@ final class FakeContentClient implements ContentClientInterface
         $existing = $this->requireResource($trimmedEntityType, $trimmedBundle, $trimmedId);
         $type = self::resourceType($trimmedEntityType, $trimmedBundle);
         $updatedAttributes = array_merge($existing->attributes, $fields);
+        if (!array_key_exists('updated_at', $fields)) {
+            $updatedAttributes['updated_at'] = self::DEFAULT_TIMESTAMP;
+        }
+        if (!array_key_exists('updated_by', $fields)) {
+            $updatedAttributes['updated_by'] = self::DEFAULT_ACTOR_ID;
+        }
+
+        $revisionId = sprintf('rev-%d', $dryRun ? $this->revisionSequence + 1 : ++$this->revisionSequence);
+        $updatedMeta = array_merge($existing->meta, [
+            'revision_id' => $revisionId,
+            'display_label' => self::resolveDisplayLabel($updatedAttributes, $existing->id),
+        ]);
 
         $updated = new ResourceObject(
             type: $existing->type,
             id: $existing->id,
             attributes: $updatedAttributes,
             relationships: $existing->relationships,
-            meta: $existing->meta,
+            meta: $updatedMeta,
         );
 
         if (!$dryRun) {
             $this->resources[$type][$trimmedId] = $updated;
             $this->appendRevision(
+                $revisionId,
                 $trimmedEntityType,
                 $trimmedBundle,
                 $trimmedId,
@@ -311,7 +349,7 @@ final class FakeContentClient implements ContentClientInterface
                 'before' => $existing->attributes,
                 'after' => $updatedAttributes,
             ],
-            meta: ['dryRun' => $dryRun],
+            meta: ['dry_run' => $dryRun],
         );
     }
 
@@ -347,7 +385,8 @@ final class FakeContentClient implements ContentClientInterface
                 'after' => null,
             ],
             meta: [
-                'dryRun' => $dryRun,
+                'id' => $trimmedId,
+                'dry_run' => $dryRun,
                 'deleted' => !$dryRun,
             ],
         );
@@ -392,18 +431,26 @@ final class FakeContentClient implements ContentClientInterface
 
         $updatedAttributes = $existing->attributes;
         $updatedAttributes['state'] = $trimmedState;
+        $updatedAttributes['updated_at'] = self::DEFAULT_TIMESTAMP;
+        $updatedAttributes['updated_by'] = self::DEFAULT_ACTOR_ID;
+
+        $revisionId = sprintf('rev-%d', $dryRun ? $this->revisionSequence + 1 : ++$this->revisionSequence);
+        $updatedMeta = array_merge($existing->meta, [
+            'revision_id' => $revisionId,
+        ]);
 
         $updated = new ResourceObject(
             type: $existing->type,
             id: $existing->id,
             attributes: $updatedAttributes,
             relationships: $existing->relationships,
-            meta: $existing->meta,
+            meta: $updatedMeta,
         );
 
         if (!$dryRun) {
             $this->resources[$type][$trimmedId] = $updated;
             $this->appendRevision(
+                $revisionId,
                 $trimmedEntityType,
                 $trimmedBundle,
                 $trimmedId,
@@ -431,7 +478,7 @@ final class FakeContentClient implements ContentClientInterface
                     'after' => $trimmedState,
                 ],
             ],
-            meta: ['dryRun' => $dryRun],
+            meta: ['dry_run' => $dryRun],
         );
     }
 
@@ -449,6 +496,7 @@ final class FakeContentClient implements ContentClientInterface
      * @param array<string, mixed> $fields
      */
     private function appendRevision(
+        string $revisionId,
         string $entityType,
         string $bundle,
         string $entityId,
@@ -458,17 +506,27 @@ final class FakeContentClient implements ContentClientInterface
     ): void {
         $type = self::resourceType($entityType, $bundle);
         $this->revisions[$type][$entityId][] = new RevisionRecord(
-            revisionId: sprintf('rev-%d', ++$this->revisionSequence),
+            revisionId: $revisionId,
             entityId: $entityId,
             entityType: $entityType,
             bundle: $bundle,
             state: $state,
             fields: $fields,
             logMessage: $logMessage,
-            actorId: 'fake-actor',
+            actorId: self::DEFAULT_ACTOR_ID,
             actorType: 'system',
-            createdAt: '2026-01-01T00:00:00Z',
+            createdAt: self::DEFAULT_TIMESTAMP,
         );
+    }
+
+    /**
+     * @param array<string, mixed> $attributes
+     */
+    private static function resolveDisplayLabel(array $attributes, string $fallback): string
+    {
+        return is_string($attributes['title'] ?? null) && $attributes['title'] !== ''
+            ? $attributes['title']
+            : $fallback;
     }
 
     /**

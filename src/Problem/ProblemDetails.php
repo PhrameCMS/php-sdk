@@ -6,11 +6,22 @@ namespace PhrameCms\Sdk\Problem;
 
 final readonly class ProblemDetails
 {
-    private const array RESERVED_MEMBERS = ['type', 'title', 'status', 'detail', 'instance', 'errors'];
+    private const array RESERVED_MEMBERS = [
+        'type',
+        'title',
+        'status',
+        'detail',
+        'instance',
+        'errors',
+        'errors_by_path',
+        'allowed_methods',
+    ];
 
     /**
-     * @param list<ValidationIssue> $errors
-     * @param array<string, mixed>  $extensions
+     * @param list<ValidationIssue>       $errors
+     * @param array<string, mixed>        $extensions
+     * @param array<string, list<string>> $errorsByPath
+     * @param list<string>                $allowedMethods
      */
     public function __construct(
         public string $type,
@@ -21,6 +32,8 @@ final readonly class ProblemDetails
         public array $errors = [],
         public ?string $correlationId = null,
         public array $extensions = [],
+        public array $errorsByPath = [],
+        public array $allowedMethods = [],
     ) {}
 
     /**
@@ -49,6 +62,8 @@ final readonly class ProblemDetails
             : null;
 
         $errors = self::parseErrors($payload['errors'] ?? null);
+        $errorsByPath = self::parseErrorsByPath($payload['errors_by_path'] ?? null);
+        $allowedMethods = self::parseAllowedMethods($payload['allowed_methods'] ?? null);
 
         $extensions = [];
         foreach ($payload as $key => $value) {
@@ -68,6 +83,8 @@ final readonly class ProblemDetails
             errors: $errors,
             correlationId: $correlationId,
             extensions: $extensions,
+            errorsByPath: $errorsByPath,
+            allowedMethods: $allowedMethods,
         );
     }
 
@@ -143,5 +160,54 @@ final readonly class ProblemDetails
         }
 
         return $issues;
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private static function parseErrorsByPath(mixed $raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $grouped = [];
+        foreach ($raw as $path => $messages) {
+            if (!is_string($path) || !is_array($messages)) {
+                continue;
+            }
+
+            $validMessages = [];
+            foreach ($messages as $message) {
+                if (is_string($message) && $message !== '') {
+                    $validMessages[] = $message;
+                }
+            }
+
+            if ($validMessages !== []) {
+                $grouped[$path] = $validMessages;
+            }
+        }
+
+        return $grouped;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function parseAllowedMethods(mixed $raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $methods = [];
+        foreach ($raw as $method) {
+            if (is_string($method) && $method !== '') {
+                $methods[] = $method;
+            }
+        }
+
+        return $methods;
     }
 }

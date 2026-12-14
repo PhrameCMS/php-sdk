@@ -40,7 +40,7 @@ final readonly class MutationResult
             }
         }
 
-        $dryRun = isset($meta['dryRun']) && is_bool($meta['dryRun']) ? $meta['dryRun'] : false;
+        $dryRun = isset($meta['dry_run']) && is_bool($meta['dry_run']) ? $meta['dry_run'] : false;
 
         $diff = null;
         if (isset($meta['diff']) && is_array($meta['diff'])) {

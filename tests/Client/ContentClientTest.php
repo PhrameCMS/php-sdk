@@ -209,7 +209,7 @@ final class ContentClientTest extends TestCase
                 'type' => 'node--article',
                 'id' => 'art_1',
                 'attributes' => ['title' => 'Hello', 'state' => 'draft'],
-                'meta' => ['revisionId' => 'rev_1'],
+                'meta' => ['revision_id' => 'rev_1'],
             ],
             'included' => [
                 [
@@ -275,7 +275,7 @@ final class ContentClientTest extends TestCase
             'node',
             'article',
             ['slug' => 'welcome'],
-            ContentQuery::create()->sort('-createdAt')->limit(20),
+            ContentQuery::create()->sort('-created_at')->limit(20),
         );
         self::assertNotNull($found);
         self::assertSame('art_slug', $found->id);
@@ -283,7 +283,7 @@ final class ContentClientTest extends TestCase
         parse_str($stub->lastRequest()->getUri()->getQuery(), $params);
         self::assertSame([
             'filter' => ['slug' => 'welcome'],
-            'sort' => '-createdAt',
+            'sort' => '-created_at',
             'page' => ['limit' => '1'],
         ], $params);
 
@@ -301,7 +301,7 @@ final class ContentClientTest extends TestCase
                 'attributes' => ['title' => 'Created', 'state' => 'published'],
             ],
             'meta' => [
-                'dryRun' => false,
+                'dry_run' => false,
                 'diff' => ['before' => null, 'after' => ['fields' => ['title' => 'Created']]],
             ],
         ]);
@@ -312,7 +312,7 @@ final class ContentClientTest extends TestCase
                 'attributes' => ['title' => 'Preview'],
             ],
             'meta' => [
-                'dryRun' => true,
+                'dry_run' => true,
                 'diff' => ['before' => null, 'after' => ['fields' => ['title' => 'Preview']]],
             ],
         ]);
@@ -379,7 +379,7 @@ final class ContentClientTest extends TestCase
                 'attributes' => ['title' => 'Updated'],
             ],
             'meta' => [
-                'dryRun' => true,
+                'dry_run' => true,
                 'diff' => ['before' => ['title' => 'Old'], 'after' => ['title' => 'Updated']],
             ],
         ]);
@@ -423,7 +423,7 @@ final class ContentClientTest extends TestCase
                 'id' => 'art_1',
                 'attributes' => ['title' => 'Live'],
             ],
-            'meta' => ['dryRun' => false, 'diff' => null],
+            'meta' => ['dry_run' => false, 'diff' => null],
         ]);
 
         $client = $this->createClient($stub);
@@ -449,7 +449,7 @@ final class ContentClientTest extends TestCase
             'meta' => [
                 'id' => 'art_1',
                 'deleted' => false,
-                'dryRun' => true,
+                'dry_run' => true,
                 'diff' => ['before' => ['id' => 'art_1'], 'after' => null],
             ],
         ]);
@@ -458,7 +458,7 @@ final class ContentClientTest extends TestCase
             'meta' => [
                 'id' => 'art_1',
                 'deleted' => true,
-                'dryRun' => false,
+                'dry_run' => false,
                 'diff' => null,
             ],
         ]);
@@ -491,34 +491,34 @@ final class ContentClientTest extends TestCase
                     'type' => 'entity-revision',
                     'id' => 'rev_2',
                     'attributes' => [
-                        'entityId' => 'art_1',
-                        'entityType' => 'node',
+                        'entity_id' => 'art_1',
+                        'entity_type' => 'node',
                         'bundle' => 'article',
                         'state' => 'published',
                         'fields' => ['title' => 'V2'],
-                        'logMessage' => 'Published',
-                        'actorId' => 'user_1',
-                        'actorType' => 'user',
-                        'createdAt' => '2026-02-02T10:00:00+00:00',
+                        'log_message' => 'Published',
+                        'actor_id' => 'user_1',
+                        'actor_type' => 'user',
+                        'created_at' => '2026-02-02T10:00:00+00:00',
                     ],
                 ],
                 [
                     'type' => 'entity-revision',
                     'id' => 'rev_1',
                     'attributes' => [
-                        'entityId' => 'art_1',
-                        'entityType' => 'node',
+                        'entity_id' => 'art_1',
+                        'entity_type' => 'node',
                         'bundle' => 'article',
                         'state' => 'draft',
                         'fields' => ['title' => 'V1'],
-                        'logMessage' => 'Created',
-                        'actorId' => 'user_1',
-                        'actorType' => 'user',
-                        'createdAt' => '2026-02-01T10:00:00+00:00',
+                        'log_message' => 'Created',
+                        'actor_id' => 'user_1',
+                        'actor_type' => 'user',
+                        'created_at' => '2026-02-01T10:00:00+00:00',
                     ],
                 ],
             ],
-            'meta' => ['entityId' => 'art_1', 'count' => 2],
+            'meta' => ['entity_id' => 'art_1', 'count' => 2],
         ]);
 
         $client = $this->createClient($stub);
@@ -567,7 +567,7 @@ final class ContentClientTest extends TestCase
                 'attributes' => ['title' => 'Hello', 'state' => 'published'],
             ],
             'meta' => [
-                'dryRun' => true,
+                'dry_run' => true,
                 'diff' => ['before' => ['state' => 'draft'], 'after' => ['state' => 'published']],
             ],
         ]);
@@ -577,7 +577,7 @@ final class ContentClientTest extends TestCase
                 'id' => 'art_1',
                 'attributes' => ['title' => 'Hello', 'state' => 'archived'],
             ],
-            'meta' => ['dryRun' => false, 'diff' => null],
+            'meta' => ['dry_run' => false, 'diff' => null],
         ]);
 
         $client = $this->createClient($stub);
@@ -728,7 +728,7 @@ final class ContentClientTest extends TestCase
                 'id' => 'art_1',
                 'attributes' => ['state' => '..'],
             ],
-            'meta' => ['dryRun' => false, 'diff' => null],
+            'meta' => ['dry_run' => false, 'diff' => null],
         ]);
 
         $client = $this->createClient($stub);
@@ -743,11 +743,11 @@ final class ContentClientTest extends TestCase
         $stub = new StubPsr18Client();
         $stub->queueJson(201, [
             'data' => ['type' => 'node--article', 'id' => 'art_empty', 'attributes' => []],
-            'meta' => ['dryRun' => false, 'diff' => null],
+            'meta' => ['dry_run' => false, 'diff' => null],
         ]);
         $stub->queueJson(200, [
             'data' => ['type' => 'node--article', 'id' => 'art_empty', 'attributes' => []],
-            'meta' => ['dryRun' => false, 'diff' => null],
+            'meta' => ['dry_run' => false, 'diff' => null],
         ]);
 
         $client = $this->createClient($stub);

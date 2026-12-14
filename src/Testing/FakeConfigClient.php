@@ -23,6 +23,8 @@ final class FakeConfigClient implements ConfigClientInterface
     /** @var array<string, array<string, mixed>> */
     private array $baseline = [];
 
+    private int $snapshotSequence = 0;
+
     /**
      * @param ?(Closure(array<string, mixed>): void) $mutationRecorder
      */
@@ -123,17 +125,21 @@ final class FakeConfigClient implements ConfigClientInterface
             ]);
         }
 
+        $snapshotId = (!$dryRun && $changed) ? sprintf('snap-%d', ++$this->snapshotSequence) : null;
+
         return new ConfigMutationResult(
             name: $name,
             changed: $changed,
             deleted: false,
             dryRun: $dryRun,
+            snapshotId: $snapshotId,
             diff: $diff,
             data: $data,
             meta: [
-                'dryRun' => $dryRun,
+                'dry_run' => $dryRun,
                 'changed' => $changed,
                 'deleted' => false,
+                'snapshot_id' => $snapshotId,
             ],
         );
     }
@@ -166,18 +172,22 @@ final class FakeConfigClient implements ConfigClientInterface
         }
 
         $deleted = !$dryRun;
+        $snapshotId = $deleted ? sprintf('snap-%d', ++$this->snapshotSequence) : null;
 
         return new ConfigMutationResult(
             name: $name,
             changed: $deleted,
             deleted: $deleted,
             dryRun: $dryRun,
+            snapshotId: $snapshotId,
             diff: $diff,
             data: null,
             meta: [
-                'dryRun' => $dryRun,
+                'name' => $name,
+                'dry_run' => $dryRun,
                 'changed' => $deleted,
                 'deleted' => $deleted,
+                'snapshot_id' => $snapshotId,
             ],
         );
     }

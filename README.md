@@ -114,7 +114,7 @@ final readonly class ArticleController
             bundle: 'article',
             query: ContentQuery::create()
                 ->filter('state', 'published')
-                ->sort('-createdAt')
+                ->sort('-created_at')
                 ->limit(10),
         );
 
@@ -231,9 +231,9 @@ $query = ContentQuery::create()
         'featured' => true,
         'reading_time' => ['gte' => 3],
     ])
-    ->sort('-createdAt')
+    ->sort('-created_at')
     ->sort('title')
-    ->sparseFields('node--article', ['title', 'slug', 'reading_time', 'state', 'createdAt'])
+    ->sparseFields('node--article', ['title', 'slug', 'reading_time', 'state', 'created_at'])
     ->include('author', 'tags')
     ->limit(25)
     ->offset(0);
@@ -273,7 +273,7 @@ use PhrameCms\Sdk\Query\ContentQuery;
 
 $query = ContentQuery::create()
     ->filter('state', 'published')
-    ->sort('createdAt')
+    ->sort('created_at')
     ->limit(50);
 
 foreach ($client->content()->iterateAll('node', 'article', $query) as $article) {

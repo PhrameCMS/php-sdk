@@ -29,15 +29,17 @@ final class ResourceObjectTest extends TestCase
                 'featured' => true,
                 'tags' => ['php', 'cms'],
                 'state' => 'published',
-                'createdAt' => '2026-01-10T12:00:00+00:00',
-                'updatedAt' => '2026-01-11T15:30:00+00:00',
+                'created_at' => '2026-01-10T12:00:00+00:00',
+                'updated_at' => '2026-01-11T15:30:00+00:00',
+                'created_by' => 'usr_author',
+                'updated_by' => 'usr_editor',
             ],
             'relationships' => [
                 'author' => ['data' => ['type' => 'profile--author', 'id' => 'auth_1']],
             ],
             'meta' => [
-                'revisionId' => 'rev_1',
-                'displayLabel' => 'Hello World',
+                'revision_id' => 'rev_1',
+                'display_label' => 'Hello World',
             ],
         ]);
 
@@ -56,8 +58,12 @@ final class ResourceObjectTest extends TestCase
         self::assertSame('published', $resource->state());
         self::assertSame('2026-01-10T12:00:00+00:00', $resource->createdAt());
         self::assertSame('2026-01-11T15:30:00+00:00', $resource->updatedAt());
+        self::assertSame('usr_author', $resource->createdBy());
+        self::assertSame('usr_editor', $resource->updatedBy());
+        self::assertSame('rev_1', $resource->revisionId());
+        self::assertSame('Hello World', $resource->displayLabel());
         self::assertSame(['author' => ['data' => ['type' => 'profile--author', 'id' => 'auth_1']]], $resource->relationships);
-        self::assertSame(['revisionId' => 'rev_1', 'displayLabel' => 'Hello World'], $resource->meta);
+        self::assertSame(['revision_id' => 'rev_1', 'display_label' => 'Hello World'], $resource->meta);
     }
 
     public function testResourceObjectDefaultsOptionalMembersToEmptyArrays(): void
@@ -73,6 +79,21 @@ final class ResourceObjectTest extends TestCase
         self::assertNull($resource->state());
         self::assertNull($resource->createdAt());
         self::assertNull($resource->updatedAt());
+        self::assertNull($resource->createdBy());
+        self::assertNull($resource->updatedBy());
+        self::assertNull($resource->revisionId());
+        self::assertNull($resource->displayLabel());
+
+        $nullMeta = ResourceObject::fromArray([
+            'type' => 'node--article',
+            'id' => 'art_null_meta',
+            'meta' => [
+                'revision_id' => null,
+                'display_label' => null,
+            ],
+        ]);
+        self::assertNull($nullMeta->revisionId());
+        self::assertNull($nullMeta->displayLabel());
     }
 
     public function testResourceObjectRejectsMissingType(): void
@@ -156,6 +177,29 @@ final class ResourceObjectTest extends TestCase
             self::fail('Expected UnexpectedValueException for non-array attribute.');
         } catch (UnexpectedValueException $e) {
             self::assertStringContainsString('Attribute "list" must be an array, got string.', $e->getMessage());
+        }
+
+        $badMeta = ResourceObject::fromArray([
+            'type' => 'node--article',
+            'id' => 'art_bad_meta',
+            'meta' => [
+                'revision_id' => 123,
+                'display_label' => ['invalid'],
+            ],
+        ]);
+
+        try {
+            $badMeta->revisionId();
+            self::fail('Expected UnexpectedValueException for non-string meta revision_id.');
+        } catch (UnexpectedValueException $e) {
+            self::assertStringContainsString('Meta "revision_id" must be a string or null, got int.', $e->getMessage());
+        }
+
+        try {
+            $badMeta->displayLabel();
+            self::fail('Expected UnexpectedValueException for non-string meta display_label.');
+        } catch (UnexpectedValueException $e) {
+            self::assertStringContainsString('Meta "display_label" must be a string or null, got array.', $e->getMessage());
         }
     }
 
@@ -276,15 +320,15 @@ final class ResourceObjectTest extends TestCase
             'type' => 'entity-revision',
             'id' => 'rev_10',
             'attributes' => [
-                'entityId' => 'art_1',
-                'entityType' => 'node',
+                'entity_id' => 'art_1',
+                'entity_type' => 'node',
                 'bundle' => 'article',
                 'state' => 'published',
                 'fields' => ['title' => 'Published Title'],
-                'logMessage' => 'Published article',
-                'actorId' => 'user_1',
-                'actorType' => 'user',
-                'createdAt' => '2026-02-01T10:00:00+00:00',
+                'log_message' => 'Published article',
+                'actor_id' => 'user_1',
+                'actor_type' => 'user',
+                'created_at' => '2026-02-01T10:00:00+00:00',
             ],
         ]);
 
@@ -317,7 +361,7 @@ final class ResourceObjectTest extends TestCase
                 'attributes' => ['title' => 'Preview'],
             ],
             'meta' => [
-                'dryRun' => true,
+                'dry_run' => true,
                 'diff' => [
                     'before' => null,
                     'after' => ['fields' => ['title' => 'Preview']],
@@ -329,14 +373,14 @@ final class ResourceObjectTest extends TestCase
         self::assertSame('art_dry', $dryRun->resource->id);
         self::assertTrue($dryRun->dryRun);
         self::assertSame(['before' => null, 'after' => ['fields' => ['title' => 'Preview']]], $dryRun->diff);
-        self::assertTrue($dryRun->meta['dryRun']);
+        self::assertTrue($dryRun->meta['dry_run']);
 
         $deleted = MutationResult::fromDocument([
             'data' => null,
             'meta' => [
                 'id' => 'art_1',
                 'deleted' => true,
-                'dryRun' => false,
+                'dry_run' => false,
                 'diff' => null,
             ],
         ]);
@@ -353,7 +397,7 @@ final class ResourceObjectTest extends TestCase
         self::assertSame([], $emptyDoc->meta);
 
         $nonBoolDryRun = MutationResult::fromDocument([
-            'meta' => ['dryRun' => 'true', 'diff' => 'invalid'],
+            'meta' => ['dry_run' => 'true', 'diff' => 'invalid'],
         ]);
         self::assertFalse($nonBoolDryRun->dryRun);
         self::assertNull($nonBoolDryRun->diff);
